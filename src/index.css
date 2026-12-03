@@ -263,6 +263,16 @@
 }
 
 /* ==========================================================================
+   SCOPED CUSTOM CURSOR HOST (#overview Home Section on Fine-Pointer Devices)
+   ========================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  [data-custom-cursor="active"],
+  [data-custom-cursor="active"] * {
+    cursor: none !important;
+  }
+}
+
+/* ==========================================================================
    HIGH-QUALITY PDF EXPORT & PRINT STYLESHEET
    Isolates executive report card and formats for vector print & PDF export
    ========================================================================== */

@@ -10,6 +10,7 @@ import { ScrollProgressBar } from './components/common/ScrollProgressBar';
 import { BackToTop } from './components/common/BackToTop';
 import { QuickActionsMenu } from './components/common/QuickActionsMenu';
 import { FuturisticSpotlight } from './components/common/FuturisticSpotlight';
+import { YogananthCursor } from './components/YogananthCursor.jsx';
 import { ScrollSectionReveal } from './components/common/ScrollSectionReveal';
 import { ThemeTransitionOverlay } from './components/common/ThemeTransitionOverlay';
 import { useGlobalUtmTracking } from './hooks/useGlobalUtmTracking';
@@ -688,6 +689,14 @@ function PortfolioMainContent() {
 
       {/* Subtle Hardware-Accelerated Ambient Cursor Spotlight (Non-touch devices only) */}
       <FuturisticSpotlight />
+
+      {/* Scoped Custom User Cursor for Home Section (#overview) */}
+      <YogananthCursor
+        name="Yogananth"
+        color="#000000"
+        targetSelector="#overview"
+        enabled={route.page === 'home' && layoutMode === 'standard' && !isAnyModalOpen && !sidebarOpen}
+      />
 
       {/* 3-Zone Sticky Navigation */}
       <Header

@@ -115,9 +115,19 @@ export const FuturisticSpotlight: React.FC = () => {
       state.targetX = e.clientX;
       state.targetY = e.clientY;
 
+      const target = e.target instanceof Element ? (e.target as HTMLElement) : null;
+      const inScopedCustomCursor = Boolean(
+        target &&
+          target.closest('[data-custom-cursor="active"]') &&
+          !target.closest('header, [role="dialog"], [aria-modal="true"], aside, [data-floating-control]')
+      );
+
+      if (cursorRootRef.current) {
+        cursorRootRef.current.style.opacity = inScopedCustomCursor ? '0' : '1';
+      }
+
       if (!state.isPointerInWindow) {
         state.isPointerInWindow = true;
-        if (cursorRootRef.current) cursorRootRef.current.style.opacity = '1';
         if (spotlightRef.current) spotlightRef.current.style.opacity = '1';
       }
       scheduleLoop();
@@ -126,9 +136,11 @@ export const FuturisticSpotlight: React.FC = () => {
       const hasSelection = typeof window !== 'undefined' && window.getSelection && (window.getSelection()?.toString().length ?? 0) > 0;
       state.isSelectingText = Boolean(hasSelection);
 
-      // Inspect target element beneath pointer
-      const target = e.target as HTMLElement | null;
       if (!target) return;
+      if (inScopedCustomCursor) {
+        updateLabel(false, '');
+        return;
+      }
 
       // Handle text selection mode over readable content
       if (
@@ -282,9 +294,17 @@ export const FuturisticSpotlight: React.FC = () => {
     };
 
     // 8. Pointer Enter / Leave Window
-    const handlePointerEnter = () => {
+    const handlePointerEnter = (e: PointerEvent) => {
       state.isPointerInWindow = true;
-      if (cursorRootRef.current) cursorRootRef.current.style.opacity = '1';
+      const target = e.target instanceof Element ? (e.target as HTMLElement) : null;
+      const inScopedCustomCursor = Boolean(
+        target &&
+          target.closest('[data-custom-cursor="active"]') &&
+          !target.closest('header, [role="dialog"], [aria-modal="true"], aside, [data-floating-control]')
+      );
+      if (cursorRootRef.current && !inScopedCustomCursor) {
+        cursorRootRef.current.style.opacity = '1';
+      }
       if (spotlightRef.current) spotlightRef.current.style.opacity = '1';
       scheduleLoop();
     };
