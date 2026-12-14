@@ -45,7 +45,7 @@ export const SplitScreenWorkspace: React.FC<SplitScreenWorkspaceProps> = ({ onOp
   });
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col font-sans">
+    <div className="min-h-[calc(100dvh-3.5rem)] sm:min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:overflow-hidden bg-[var(--bg-canvas)] flex flex-col font-sans">
       <h1 className="sr-only">Yogananth J — AI/ML Engineer &amp; Full-Stack Developer Split Workbench</h1>
       {/* Top Workspace Header */}
       <div className="bg-[var(--bg-surface)] text-[var(--text-main)] px-4 sm:px-6 py-3 border-b border-[var(--border-color)] flex items-center justify-between gap-4 font-mono text-xs">
@@ -53,7 +53,7 @@ export const SplitScreenWorkspace: React.FC<SplitScreenWorkspaceProps> = ({ onOp
           <button
             onClick={() => setLayoutMode('standard')}
             type="button"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent)] text-white transition-opacity hover:opacity-90 font-bold uppercase"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent)] text-white transition-opacity hover:opacity-90 font-bold uppercase cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Return to Portfolio</span>
@@ -71,7 +71,8 @@ export const SplitScreenWorkspace: React.FC<SplitScreenWorkspaceProps> = ({ onOp
                 key={ratio}
                 onClick={() => setSplitRatio(ratio)}
                 type="button"
-                className={`px-2 py-0.5 text-[10px] font-bold ${
+                aria-pressed={splitRatio === ratio}
+                className={`px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
                   splitRatio === ratio
                     ? 'bg-[var(--accent)] text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -85,11 +86,12 @@ export const SplitScreenWorkspace: React.FC<SplitScreenWorkspaceProps> = ({ onOp
       </div>
 
       {/* Main Dual-Pane Body */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
         {/* Left Pane: Project Explorer */}
         <div
-          className="overflow-y-auto border-r border-[var(--border-color)] bg-[var(--bg-surface)] flex flex-col"
-          style={{ width: typeof window !== 'undefined' && window.innerWidth >= 1024 ? `${splitRatio}%` : '100%' }}
+          data-split-scroll="true"
+          className="overflow-y-auto border-b lg:border-b-0 lg:border-r border-[var(--border-color)] bg-[var(--bg-surface)] flex flex-col w-full lg:w-[var(--split-left)]"
+          style={{ '--split-left': `${splitRatio}%` } as React.CSSProperties}
         >
           {/* Explorer Header */}
           <div className="p-4 border-b border-[var(--border-color)] bg-[var(--bg-card)] space-y-3 font-mono">
@@ -175,8 +177,9 @@ export const SplitScreenWorkspace: React.FC<SplitScreenWorkspaceProps> = ({ onOp
 
         {/* Right Pane: Live Model Simulator & Telemetry */}
         <div
-          className="flex-1 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-6 lg:p-8 flex flex-col justify-between"
-          style={{ width: typeof window !== 'undefined' && window.innerWidth >= 1024 ? `${100 - splitRatio}%` : '100%' }}
+          data-split-scroll="true"
+          className="flex-1 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-6 lg:p-8 flex flex-col justify-between w-full lg:w-[var(--split-right)]"
+          style={{ '--split-right': `${100 - splitRatio}%` } as React.CSSProperties}
         >
           <div>
             {/* Active Model Title Strip */}

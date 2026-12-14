@@ -1,26 +1,45 @@
 import React, { useState } from 'react';
 import { useLayout } from '../context/LayoutContext';
-import { 
-  Columns2, 
-  LayoutGrid, 
-  List, 
-  Grid3X3, 
-  Sliders, 
-  PanelLeftClose, 
-  PanelLeft, 
+import {
+  Columns2,
+  LayoutGrid,
+  List,
+  Grid3X3,
+  Sliders,
+  PanelLeftClose,
+  PanelLeft,
   Layers,
   ChevronDown,
   Sun,
   Moon,
   Laptop,
   Palette,
-  ShieldAlert
+  ShieldAlert,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { AccentTheme } from '../types/layout';
 import { soundFX } from '../utils/soundEffects';
 import { ExpandableIconButton } from './common/ExpandableIconButton';
 
-export const LayoutController: React.FC = () => {
+export const ACCENT_OPTIONS: { id: AccentTheme; label: string; bg: string }[] = [
+  { id: 'signal-red', label: 'Signal Red', bg: '#E11D48' },
+  { id: 'electric-blue', label: 'Electric Blue', bg: '#2563EB' },
+  { id: 'forest-green', label: 'Forest Green', bg: '#059669' },
+  { id: 'violet', label: 'Violet', bg: '#7C3AED' },
+];
+
+export interface PreferencesPanelContentProps {
+  /** Include Workspace (Standard vs Split-Screen + Directory toggle) inline. Set false in mobile drawer where Group 02 owns developer tools. */
+  includeWorkspaceControls?: boolean;
+  /** Called before opening an external modal or drawer (Error Lab, Directory Sidebar, Split View) so panels do not collide. */
+  onRequestClose?: () => void;
+}
+
+export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = ({
+  includeWorkspaceControls = true,
+  onRequestClose,
+}) => {
   const {
     layoutMode,
     setLayoutMode,
@@ -36,135 +55,174 @@ export const LayoutController: React.FC = () => {
     setAppearance,
     accentTheme,
     setAccentTheme,
+    soundEnabled,
+    toggleSound,
   } = useLayout();
 
-  const [expanded, setExpanded] = useState<boolean>(false);
-
-  const ACCENT_OPTIONS: { id: AccentTheme; label: string; bg: string }[] = [
-    { id: 'signal-red', label: 'Signal Red', bg: '#E11D48' },
-    { id: 'electric-blue', label: 'Electric Blue', bg: '#2563EB' },
-    { id: 'forest-green', label: 'Forest Green', bg: '#059669' },
-    { id: 'violet', label: 'Violet', bg: '#7C3AED' },
-  ];
-
   return (
-    <aside
-      aria-label="Layout & Workspace Controls"
-      className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-30 flex flex-col items-end max-w-[calc(100vw-1.5rem)] pointer-events-auto"
-    >
-      {/* Expanded Controls Card */}
-      {expanded && (
-        <div className="mb-2 p-4 bg-[var(--bg-surface)] text-[var(--text-main)] border-2 border-[var(--border-color)] shadow-xl w-72 sm:w-80 max-w-[calc(100vw-2rem)] font-mono text-xs space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2">
-            <span className="font-bold flex items-center gap-1.5 text-[var(--text-main)] uppercase tracking-wide">
-              <Sliders className="w-3.5 h-3.5 text-[var(--accent)]" />
-              Workspace Controls
+    <div className="font-mono text-xs space-y-4">
+      {/* A. APPEARANCE */}
+      <div className="space-y-2.5">
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--text-muted)]">
+              Appearance
             </span>
-            <span className="text-[10px] text-[var(--text-muted)] font-mono">Layout Studio</span>
+            <span className="text-[10px] font-bold uppercase text-[var(--accent)]">
+              {appearance}
+            </span>
           </div>
-
-          {/* 1. Appearance Mode (Light / Dark / System) */}
-          <div>
-            <label className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
-              Theme &amp; Appearance
-            </label>
-            <div className="grid grid-cols-3 gap-1">
-              {[
-                { id: 'light', label: 'Light', icon: Sun },
-                { id: 'dark', label: 'Dark', icon: Moon },
-                { id: 'system', label: 'System', icon: Laptop },
-              ].map((item) => {
-                const Icon = item.icon;
-                const isSelected = appearance === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      soundFX.playClick();
-                      setAppearance(item.id as any);
-                    }}
-                    type="button"
-                    className={`py-1.5 px-2 text-center border font-bold uppercase transition-colors flex items-center justify-center gap-1 text-[11px] ${
-                      isSelected
-                        ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
-                    }`}
-                  >
-                    <Icon className="w-3 h-3" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2. Color Accent Palettes */}
-          <div>
-            <label className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold flex items-center gap-1">
-              <Palette className="w-3 h-3 text-[var(--accent)]" />
-              Accent Palette
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {ACCENT_OPTIONS.map((item) => (
+          <div className="grid grid-cols-3 gap-1">
+            {[
+              { id: 'light', label: 'Light', icon: Sun },
+              { id: 'dark', label: 'Dark', icon: Moon },
+              { id: 'system', label: 'System', icon: Laptop },
+            ].map((item) => {
+              const Icon = item.icon;
+              const isSelected = appearance === item.id;
+              return (
                 <button
                   key={item.id}
-                  onClick={() => setAccentTheme(item.id)}
+                  onClick={() => {
+                    soundFX.playClick();
+                    setAppearance(item.id as 'light' | 'dark' | 'system');
+                  }}
                   type="button"
-                  className={`flex items-center gap-2 p-1.5 border text-[11px] font-mono text-left transition-all ${
-                    accentTheme === item.id
-                      ? 'border-[var(--text-main)] bg-[var(--bg-card)] ring-1 ring-[var(--accent)] font-bold'
-                      : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--text-main)]'
+                  aria-pressed={isSelected}
+                  className={`min-h-[34px] py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1 text-[11px] cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
+                  }`}
+                >
+                  <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Accent Palette */}
+        <div>
+          <div className="text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold flex items-center gap-1">
+            <Palette className="w-3 h-3 text-[var(--accent)]" aria-hidden="true" />
+            <span>Accent Palette</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {ACCENT_OPTIONS.map((item) => {
+              const isSelected = accentTheme === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    soundFX.playClick();
+                    setAccentTheme(item.id);
+                  }}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`min-h-[32px] flex items-center gap-2 p-1.5 border text-[11px] font-mono text-left transition-colors motion-reduce:transition-none cursor-pointer ${
+                    isSelected
+                      ? 'border-[var(--text-main)] bg-[var(--bg-card)] ring-1 ring-[var(--accent)] font-bold text-[var(--text-main)]'
+                      : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--text-main)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   <span
-                    className="w-3 h-3 rounded-full shrink-0"
+                    className="w-3 h-3 rounded-full shrink-0 border border-black/20"
                     style={{ backgroundColor: item.bg }}
+                    aria-hidden="true"
                   />
                   <span className="truncate">{item.label}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+        </div>
+      </div>
 
-          {/* 3. Layout Mode Switcher */}
+      {/* B. SOUND FX */}
+      <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
+        <div>
+          <span className="block text-[10px] uppercase tracking-wider font-bold text-[var(--text-muted)]">
+            Sound FX
+          </span>
+          <span className="text-[11px] text-[var(--text-main)]">
+            {soundEnabled ? 'Procedural audio active' : 'Audio muted'}
+          </span>
+        </div>
+        <button
+          onClick={toggleSound}
+          type="button"
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+          className={`min-h-[34px] px-3 py-1.5 border font-bold uppercase text-[11px] flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer ${
+            soundEnabled
+              ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+              : 'bg-[var(--bg-card)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
+          }`}
+        >
+          {soundEnabled ? (
+            <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
+        </button>
+      </div>
+
+      {/* C. WORKSPACE (Optional for desktop disclosure; mobile Drawer Group 02 exposes Workspace directly) */}
+      {includeWorkspaceControls && (
+        <div className="pt-3 border-t border-[var(--border-color)] space-y-2.5">
           <div>
-            <label className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
-              Layout Architecture
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[var(--text-muted)] text-[10px] uppercase tracking-wider font-bold">
+                Workspace
+              </span>
+              <span className="text-[10px] font-bold uppercase text-[var(--accent)]">
+                {layoutMode === 'split' ? 'Split Workbench' : 'Standard'}
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
               <button
-                onClick={() => setLayoutMode('standard')}
+                onClick={() => {
+                  soundFX.playClick();
+                  setLayoutMode('standard');
+                }}
                 type="button"
-                className={`py-1.5 px-2 text-center border font-bold uppercase transition-colors flex items-center justify-center gap-1.5 ${
+                aria-pressed={layoutMode === 'standard'}
+                className={`min-h-[34px] py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 text-[11px] cursor-pointer ${
                   layoutMode === 'standard'
                     ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
                 }`}
               >
-                <Layers className="w-3 h-3" />
-                <span>Editorial Flow</span>
+                <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Editorial</span>
               </button>
               <button
-                onClick={() => setLayoutMode('split')}
+                onClick={() => {
+                  soundFX.playClick();
+                  setLayoutMode('split');
+                }}
                 type="button"
-                className={`py-1.5 px-2 text-center border font-bold uppercase transition-colors flex items-center justify-center gap-1.5 ${
+                aria-pressed={layoutMode === 'split'}
+                className={`min-h-[34px] py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 text-[11px] cursor-pointer ${
                   layoutMode === 'split'
                     ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
                 }`}
               >
-                <Columns2 className="w-3 h-3" />
-                <span>Split Workbench</span>
+                <Columns2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Split View</span>
               </button>
             </div>
           </div>
 
-          {/* 4. Split Ratio (Only visible if split mode active) */}
           {layoutMode === 'split' && (
             <div>
-              <label className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
+              <span className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
                 Split Screen Ratio
-              </label>
+              </span>
               <div className="grid grid-cols-3 gap-1 text-center">
                 {[
                   { ratio: 40, label: '40 / 60' },
@@ -173,12 +231,16 @@ export const LayoutController: React.FC = () => {
                 ].map((item) => (
                   <button
                     key={item.ratio}
-                    onClick={() => setSplitRatio(item.ratio)}
+                    onClick={() => {
+                      soundFX.playClick();
+                      setSplitRatio(item.ratio);
+                    }}
                     type="button"
-                    className={`py-1 border text-[11px] font-bold ${
+                    aria-pressed={splitRatio === item.ratio}
+                    className={`min-h-[30px] py-1 border text-[11px] font-bold cursor-pointer transition-colors motion-reduce:transition-none ${
                       splitRatio === item.ratio
                         ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-[var(--text-main)]'
+                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-[var(--text-main)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     {item.label}
@@ -187,94 +249,138 @@ export const LayoutController: React.FC = () => {
               </div>
             </div>
           )}
-
-          {/* 5. Project Display View Mode */}
-          <div>
-            <label className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
-              Project Display Format
-            </label>
-            <div className="grid grid-cols-3 gap-1">
-              {[
-                { id: 'grid', label: 'Grid', icon: LayoutGrid },
-                { id: 'list', label: 'List', icon: List },
-                { id: 'bento', label: 'Bento', icon: Grid3X3 },
-              ].map((view) => {
-                const Icon = view.icon;
-                return (
-                  <button
-                    key={view.id}
-                    onClick={() => setViewMode(view.id as any)}
-                    type="button"
-                    className={`py-1.5 border font-bold uppercase transition-colors flex items-center justify-center gap-1 ${
-                      viewMode === view.id
-                        ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
-                    }`}
-                  >
-                    <Icon className="w-3 h-3" />
-                    <span>{view.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 6. Spacing Density */}
-          <div>
-            <label className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
-              Spacing Density
-            </label>
-            <div className="grid grid-cols-3 gap-1">
-              {(['compact', 'comfortable', 'spacious'] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => setDensity(d)}
-                  type="button"
-                  className={`py-1 border text-[11px] font-bold capitalize ${
-                    density === d
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                      : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-[var(--text-main)]'
-                  }`}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 7. Directory Sidebar Toggle */}
-          <div className="pt-2 border-t border-[var(--border-color)] flex items-center justify-between">
-            <span className="text-[var(--text-muted)] text-[11px]">Directory Sidebar:</span>
-            <button
-              onClick={toggleSidebar}
-              type="button"
-              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-canvas)] text-[var(--text-main)] cursor-pointer"
-            >
-              {sidebarOpen ? <PanelLeftClose className="w-3 h-3" /> : <PanelLeft className="w-3 h-3" />}
-              <span>{sidebarOpen ? 'Hide' : 'Show'}</span>
-            </button>
-          </div>
-
-          {/* 8. Custom Error Experience Testing Lab */}
-          <div className="pt-2 border-t border-[var(--border-color)]">
-            <button
-              onClick={() => {
-                soundFX.playClick();
-                window.dispatchEvent(new CustomEvent('open-error-hub'));
-              }}
-              type="button"
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-bold border border-rose-500/40 text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Error System Lab</span>
-            </button>
-          </div>
         </div>
       )}
 
-      {/* Floating Trigger Bar */}
+      {/* D. LAYOUT OPTIONS */}
+      <div className="pt-3 border-t border-[var(--border-color)] space-y-2.5">
+        <div>
+          <span className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
+            Layout Options · Project View
+          </span>
+          <div className="grid grid-cols-3 gap-1">
+            {[
+              { id: 'grid', label: 'Grid', icon: LayoutGrid },
+              { id: 'list', label: 'List', icon: List },
+              { id: 'bento', label: 'Bento', icon: Grid3X3 },
+            ].map((view) => {
+              const Icon = view.icon;
+              const isSelected = viewMode === view.id;
+              return (
+                <button
+                  key={view.id}
+                  onClick={() => {
+                    soundFX.playClick();
+                    setViewMode(view.id as 'grid' | 'list' | 'bento');
+                  }}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`min-h-[32px] py-1.5 border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1 text-[11px] cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
+                  }`}
+                >
+                  <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{view.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <span className="block text-[var(--text-muted)] text-[10px] uppercase tracking-wider mb-1.5 font-bold">
+            Spacing Density
+          </span>
+          <div className="grid grid-cols-3 gap-1">
+            {(['compact', 'comfortable', 'spacious'] as const).map((d) => (
+              <button
+                key={d}
+                onClick={() => {
+                  soundFX.playClick();
+                  setDensity(d);
+                }}
+                type="button"
+                aria-pressed={density === d}
+                className={`min-h-[30px] py-1 border text-[11px] font-bold capitalize cursor-pointer transition-colors motion-reduce:transition-none ${
+                  density === d
+                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                    : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-[var(--text-main)] hover:text-[var(--text-main)]'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* E. ADDITIONAL WORKSPACE TOOLS */}
+      <div className="pt-3 border-t border-[var(--border-color)] space-y-2">
+        {includeWorkspaceControls && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[var(--text-muted)] text-[11px]">Project Directory</span>
+            <button
+              onClick={() => {
+                soundFX.playClick();
+                onRequestClose?.();
+                toggleSidebar();
+              }}
+              type="button"
+              aria-pressed={sidebarOpen}
+              className="min-h-[32px] flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--accent)] text-[var(--text-main)] cursor-pointer transition-colors motion-reduce:transition-none"
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="w-3 h-3 shrink-0" aria-hidden="true" />
+              ) : (
+                <PanelLeft className="w-3 h-3 shrink-0" aria-hidden="true" />
+              )}
+              <span>{sidebarOpen ? 'Hide' : 'Show'}</span>
+            </button>
+          </div>
+        )}
+
+        <button
+          onClick={() => {
+            soundFX.playClick();
+            onRequestClose?.();
+            window.dispatchEvent(new CustomEvent('open-error-hub'));
+          }}
+          type="button"
+          className="w-full min-h-[34px] flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-bold border border-rose-500/40 text-rose-500 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white transition-colors motion-reduce:transition-none cursor-pointer"
+        >
+          <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Error System Lab</span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export const LayoutController: React.FC = () => {
+  const { layoutMode, setLayoutMode } = useLayout();
+  const [expanded, setExpanded] = useState<boolean>(false);
+
+  return (
+    <aside
+      aria-label="Layout & Workspace Controls"
+      className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-30 flex flex-col items-end max-w-[calc(100vw-1.5rem)] pointer-events-auto"
+    >
+      {expanded && (
+        <div className="mb-2 p-4 bg-[var(--bg-surface)] text-[var(--text-main)] border-2 border-[var(--border-color)] shadow-[4px_4px_0px_0px_var(--border-color)] w-72 sm:w-80 max-w-[calc(100vw-2rem)] font-mono text-xs">
+          <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 mb-3">
+            <span className="font-bold flex items-center gap-1.5 text-[var(--text-main)] uppercase tracking-wide">
+              <Sliders className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+              Workspace Controls
+            </span>
+            <span className="text-[10px] text-[var(--text-muted)] font-mono">Layout Studio</span>
+          </div>
+          <PreferencesPanelContent onRequestClose={() => setExpanded(false)} />
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
-        {/* Quick layout toggle button */}
         <ExpandableIconButton
           variant="floating"
           onClick={() => setLayoutMode(layoutMode === 'split' ? 'standard' : 'split')}
@@ -300,7 +406,6 @@ export const LayoutController: React.FC = () => {
           label={<span>{layoutMode === 'split' ? 'Exit Split View' : 'Split-Screen'}</span>}
         />
 
-        {/* Master Options Toggle */}
         <ExpandableIconButton
           variant="floating"
           onClick={() => setExpanded(!expanded)}

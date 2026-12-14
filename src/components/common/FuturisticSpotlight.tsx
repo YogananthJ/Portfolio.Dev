@@ -97,11 +97,17 @@ export const FuturisticSpotlight: React.FC = () => {
       );
     };
 
-    // Update contextual label visibility and text directly via DOM
-    const updateLabel = (visible: boolean, text: string) => {
+    // Update contextual label visibility and text directly via DOM, clamped inside viewport edges
+    const updateLabel = (visible: boolean, text: string, x = state.targetX, y = state.targetY) => {
       if (!labelRef.current || !labelTextRef.current) return;
       if (visible && text) {
         labelTextRef.current.textContent = text;
+        const flipLeft = typeof window !== 'undefined' && x > window.innerWidth - 150;
+        const flipUp = typeof window !== 'undefined' && y > window.innerHeight - 54;
+        labelRef.current.style.left = flipLeft ? 'auto' : '1.25rem';
+        labelRef.current.style.right = flipLeft ? '1.25rem' : 'auto';
+        labelRef.current.style.top = flipUp ? 'auto' : '1.25rem';
+        labelRef.current.style.bottom = flipUp ? '1.25rem' : 'auto';
         labelRef.current.style.opacity = '1';
         labelRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
       } else {
@@ -156,6 +162,21 @@ export const FuturisticSpotlight: React.FC = () => {
       const interactiveEl = target.closest('button, a, [role="button"], input, select, textarea, .project-card-item, canvas, [data-cursor-interactive]') as HTMLElement | null;
 
       if (interactiveEl) {
+        // Avoid duplicating built-in tooltips or clipped edge labels on header and floating UI controls
+        if (
+          interactiveEl.closest('header') ||
+          interactiveEl.closest('aside[aria-label="Quick Actions Navigation & Preferences"]') ||
+          interactiveEl.id === 'back-to-top-btn' ||
+          interactiveEl.id === 'mobile-menu-toggle'
+        ) {
+          state.targetMode = 'action';
+          state.targetLabel = '';
+          state.magneticX = 0;
+          state.magneticY = 0;
+          updateLabel(false, '');
+          return;
+        }
+
         if (interactiveEl.closest('.project-card-item')) {
           state.targetMode = 'card';
           state.targetLabel = 'SYSTEM // SCHEMATIC';
@@ -190,7 +211,7 @@ export const FuturisticSpotlight: React.FC = () => {
           state.magneticY = 0;
         }
 
-        updateLabel(true, state.targetLabel);
+        updateLabel(true, state.targetLabel, e.clientX, e.clientY);
       } else {
         state.targetMode = 'none';
         state.targetLabel = '';

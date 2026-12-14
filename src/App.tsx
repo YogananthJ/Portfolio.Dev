@@ -37,7 +37,6 @@ const loadExperienceSection = () => import('./components/ExperienceSection');
 const loadContactSection = () => import('./components/ContactSection');
 const loadFooter = () => import('./components/Footer');
 const loadWorkspaceSidebar = () => import('./components/WorkspaceSidebar');
-const loadLayoutController = () => import('./components/LayoutController');
 
 const SkillsSection = lazy(() =>
   loadSkillsSection().then((m) => ({ default: m.SkillsSection }))
@@ -56,9 +55,6 @@ const Footer = lazy(() =>
 );
 const WorkspaceSidebar = lazy(() =>
   loadWorkspaceSidebar().then((m) => ({ default: m.WorkspaceSidebar }))
-);
-const LayoutController = lazy(() =>
-  loadLayoutController().then((m) => ({ default: m.LayoutController }))
 );
 
 const SECTION_LOAD_ORDER = ['overview', 'projects', 'skills', 'github-activity', 'experience', 'contact'] as const;
@@ -128,7 +124,7 @@ const LazySectionSlot: React.FC<LazySectionSlotProps> = ({
   const shouldRender = forceMount || hasEnteredNearViewport;
 
   return (
-    <div id={id} ref={slotRef} className="scroll-mt-16 w-full">
+    <div id={id} ref={slotRef} className="scroll-mt-14 sm:scroll-mt-16 w-full">
       {shouldRender ? (
         <Suspense
           fallback={
@@ -196,6 +192,8 @@ function PortfolioMainContent() {
   const [isTerminalOpen, setIsTerminalOpen] = useState<boolean>(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState<boolean>(false);
   const [isGitHubExportOpen, setIsGitHubExportOpen] = useState<boolean>(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const [pendingQuickActionsOpen, setPendingQuickActionsOpen] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>('overview');
   const [isErrorHubOpen, setIsErrorHubOpen] = useState<boolean>(false);
   const [isSimulatedCrash, setIsSimulatedCrash] = useState<boolean>(false);
@@ -208,6 +206,7 @@ function PortfolioMainContent() {
   const { friendlyNotice, dismissNotice } = useErrorMonitoring();
   const lastSpiedSectionRef = useRef<string>('overview');
   const programmaticScrollRef = useRef<{ targetId: string; until: number } | null>(null);
+  const scrollAlignCleanupRef = useRef<(() => void) | null>(null);
   const hasRestoredInitialUrlRef = useRef<boolean>(false);
 
   // Client-side route detection for Error Pages (/404, /offline, etc.)
@@ -248,7 +247,7 @@ function PortfolioMainContent() {
 
   useUrlActivityTracking({
     isScrollTrackingEnabled: route.page === 'home' && layoutMode === 'standard',
-    isModalOpen: isAnyModalOpen,
+    isModalOpen: isAnyModalOpen || isMobileNavOpen,
   });
 
   const getSectionDocumentTop = (el: HTMLElement): number => {
@@ -273,6 +272,8 @@ function PortfolioMainContent() {
     return el.getBoundingClientRect().top + window.scrollY;
   };
 
+  const getHeaderOffset = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 56 : 64);
+
   const scrollToSectionId = (sectionId: string, behavior: ScrollBehavior = 'smooth') => {
     if (typeof window === 'undefined') return;
     const domId = toDomSectionId(sectionId);
@@ -286,10 +287,93 @@ function PortfolioMainContent() {
     }
     const el = document.getElementById(domId);
     if (el) {
-      const top = Math.max(0, getSectionDocumentTop(el) - 64);
+      const top = Math.max(0, getSectionDocumentTop(el) - getHeaderOffset());
       window.scrollTo({ top, behavior: resolvedBehavior });
     }
   };
+
+  const startProgrammaticScrollAlignment = (
+    domId: string,
+    behavior: ScrollBehavior = 'smooth',
+    initialDelayMs = 0
+  ) => {
+    if (typeof window === 'undefined') return;
+    scrollAlignCleanupRef.current?.();
+
+    let cancelled = false;
+    let rafId: number | null = null;
+    let delayTimerId: number | null = null;
+    let expireTimerId: number | null = null;
+    let observer: ResizeObserver | null = null;
+
+    const cleanup = () => {
+      cancelled = true;
+      if (delayTimerId !== null) window.clearTimeout(delayTimerId);
+      if (expireTimerId !== null) window.clearTimeout(expireTimerId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('wheel', cancelOnUserInput);
+      window.removeEventListener('touchstart', cancelOnUserInput);
+    };
+
+    const cancelOnUserInput = () => {
+      programmaticScrollRef.current = null;
+      cleanup();
+    };
+
+    const alignNow = () => {
+      if (cancelled) return;
+      programmaticScrollRef.current = {
+        targetId: domId,
+        until: Date.now() + 2800,
+      };
+      scrollToSectionId(domId, behavior);
+    };
+
+    window.addEventListener('wheel', cancelOnUserInput, { passive: true, once: true });
+    window.addEventListener('touchstart', cancelOnUserInput, { passive: true, once: true });
+
+    const begin = () => {
+      if (cancelled) return;
+      alignNow();
+
+      const mainEl = document.getElementById('main-content');
+      if (mainEl && 'ResizeObserver' in window) {
+        observer = new ResizeObserver(() => {
+          if (cancelled) return;
+          if (rafId !== null) window.cancelAnimationFrame(rafId);
+          rafId = window.requestAnimationFrame(alignNow);
+        });
+        observer.observe(mainEl);
+      }
+
+      if (getSectionOrderIndex(domId) >= 2) {
+        preloadSectionsThrough(domId)
+          .then(() => {
+            window.requestAnimationFrame(alignNow);
+          })
+          .catch(() => {});
+      }
+
+      expireTimerId = window.setTimeout(() => {
+        cleanup();
+      }, 2600);
+    };
+
+    if (initialDelayMs > 0) {
+      delayTimerId = window.setTimeout(begin, initialDelayMs);
+    } else {
+      begin();
+    }
+
+    scrollAlignCleanupRef.current = cleanup;
+  };
+
+  useEffect(() => {
+    return () => {
+      scrollAlignCleanupRef.current?.();
+    };
+  }, []);
 
   const navigateToSection = (
     sectionId: string,
@@ -316,20 +400,7 @@ function PortfolioMainContent() {
     });
 
     const delay = prevLayout === 'split' ? 80 : 0;
-    window.setTimeout(() => {
-      scrollToSectionId(domId, options.behavior ?? 'smooth');
-      if (targetOrderIdx >= 2) {
-        preloadSectionsThrough(domId)
-          .then(() => {
-            window.requestAnimationFrame(() => {
-              if (programmaticScrollRef.current?.targetId === domId) {
-                scrollToSectionId(domId, options.behavior ?? 'smooth');
-              }
-            });
-          })
-          .catch(() => {});
-      }
-    }, delay);
+    startProgrammaticScrollAlignment(domId, options.behavior ?? 'smooth', delay);
   };
 
   useEffect(() => {
@@ -354,20 +425,7 @@ function PortfolioMainContent() {
           clearSectionHash: true,
         });
       }
-      window.requestAnimationFrame(() => {
-        scrollToSectionId(domId, 'smooth');
-        if (targetOrderIdx >= 2) {
-          preloadSectionsThrough(domId)
-            .then(() => {
-              window.requestAnimationFrame(() => {
-                if (programmaticScrollRef.current?.targetId === domId) {
-                  scrollToSectionId(domId, 'smooth');
-                }
-              });
-            })
-            .catch(() => {});
-        }
-      });
+      startProgrammaticScrollAlignment(domId, 'smooth', 16);
     };
 
     window.addEventListener('popstate', handleHistoryNavigation);
@@ -551,7 +609,7 @@ function PortfolioMainContent() {
         } else {
           const targetEl = document.getElementById(lock.targetId);
           if (targetEl) {
-            const targetTop = Math.max(0, getSectionDocumentTop(targetEl) - 64);
+            const targetTop = Math.max(0, getSectionDocumentTop(targetEl) - getHeaderOffset());
             if (Math.abs(window.scrollY - targetTop) > 48) {
               return;
             }
@@ -695,7 +753,13 @@ function PortfolioMainContent() {
         name="Yogananth"
         color="#000000"
         targetSelector="#overview"
-        enabled={route.page === 'home' && layoutMode === 'standard' && !isAnyModalOpen && !sidebarOpen}
+        enabled={
+          route.page === 'home' &&
+          layoutMode === 'standard' &&
+          !isAnyModalOpen &&
+          !sidebarOpen &&
+          !isMobileNavOpen
+        }
       />
 
       {/* 3-Zone Sticky Navigation */}
@@ -704,6 +768,8 @@ function PortfolioMainContent() {
         onNavigateSection={(sectionId) => navigateToSection(sectionId)}
         onOpenTerminal={() => setIsTerminalOpen(true)}
         onOpenResume={handleOpenResumeModal}
+        onMobileMenuChange={setIsMobileNavOpen}
+        onOpenQuickActions={() => setPendingQuickActionsOpen(true)}
       />
 
       {/* Customizable Workspace Sidebar Drawer (lazy loaded when opened) */}
@@ -918,15 +984,13 @@ function PortfolioMainContent() {
       )}
 
       {/* Floating workspace & navigation controls hidden when any modal/drawer/sidebar is open */}
-      {!isAnyModalOpen && !sidebarOpen && (
+      {!isAnyModalOpen && !sidebarOpen && !isMobileNavOpen && (
         <>
-          <Suspense fallback={null}>
-            <LayoutController />
-          </Suspense>
-
           <BackToTop onNavigateTop={() => navigateToSection('overview')} />
 
           <QuickActionsMenu
+            openSignal={pendingQuickActionsOpen}
+            onOpenSignalHandled={() => setPendingQuickActionsOpen(false)}
             onOpenTerminal={() => setIsTerminalOpen(true)}
             onNavigateSection={(sectionId) => navigateToSection(sectionId)}
           />

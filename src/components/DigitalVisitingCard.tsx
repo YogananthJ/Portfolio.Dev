@@ -97,8 +97,10 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
     return () => mediaQuery.removeEventListener('change', handler);
   }, []);
 
-  const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return;
+  const isMousePointer = (e: React.PointerEvent<HTMLDivElement>) => e.pointerType === 'mouse';
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !isMousePointer(e)) return;
     const rect = cardContainerRef.current?.getBoundingClientRect();
     if (!rect) return;
 
@@ -118,8 +120,17 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
     if (!isHovered) setIsHovered(true);
   };
 
-  const handlePointerEnter = () => {
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !isMousePointer(e)) return;
     setIsHovered(true);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isMousePointer(e)) {
+      setIsHovered(false);
+      setTilt({ x: 0, y: 0 });
+      setNormalizedPos({ x: 0, y: 0 });
+    }
   };
 
   const handlePointerLeave = () => {
@@ -608,9 +619,10 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
       {/* ========================================================================= */}
       <div 
         ref={cardContainerRef}
-        onMouseMove={handlePointerMove}
-        onMouseEnter={handlePointerEnter}
-        onMouseLeave={handlePointerLeave}
+        onPointerMove={handlePointerMove}
+        onPointerEnter={handlePointerEnter}
+        onPointerDown={handlePointerDown}
+        onPointerLeave={handlePointerLeave}
         className="relative w-full max-w-full sm:max-w-[540px] h-[310px] sm:h-[325px] md:h-[335px]"
         style={{ 
           perspective: '1000px',
@@ -619,25 +631,31 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
         {/* ========================================================================= */}
         {/* 2. 3D TILT STAGE (Tilts smoothly in 3D perspective based on mouse cursor) */}
         {/* Uses transformStyle: preserve-3d so both front & back faces tilt in 3D    */}
+        {/* pointer-events-none prevents stage wrapper from intercepting hit-tests    */}
         {/* ========================================================================= */}
         <div
-          className="w-full h-full relative"
+          className="w-full h-full relative pointer-events-none"
           style={{
             transformStyle: 'preserve-3d',
             transform: isHovered && !prefersReducedMotion
-              ? `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale3d(1.018, 1.018, 1.018)`
-              : 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)',
-            transition: isHovered
-              ? 'transform 80ms ease-out'
-              : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1)',
-            willChange: 'transform',
+              ? `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale3d(1.018, 1.018, 1.018)`
+              : 'rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)',
+            transition: prefersReducedMotion
+              ? 'none'
+              : isHovered
+                ? 'transform 80ms ease-out'
+                : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1)',
+            willChange: prefersReducedMotion ? 'auto' : 'transform',
           }}
         >
           {/* ========================================================================= */}
           {/* 3. FLIP STAGE (Flips 180° between Photo Cover and Rectangular V-Card)     */}
+          {/* pointer-events-none ensures Flip Stage never swallows pointer hit-testing */}
           {/* ========================================================================= */}
           <div
-            className="w-full h-full relative transition-transform duration-700 ease-out"
+            className={`w-full h-full relative pointer-events-none ${
+              prefersReducedMotion ? 'transition-none duration-0' : 'transition-transform duration-700 ease-out'
+            }`}
             style={{
               transformStyle: 'preserve-3d',
               transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
@@ -650,11 +668,14 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
           <div
             ref={frontFaceRef}
             onClick={() => handleToggleFlip(true)}
-            className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer group/front"
+            className={`absolute inset-0 w-full h-full flex items-center justify-center group/front ${
+              isFlipped ? 'pointer-events-none' : 'pointer-events-auto cursor-pointer'
+            }`}
             style={{
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
-              transform: 'rotateY(0deg)',
+              transform: 'rotateY(0deg) translateZ(1px)',
+              pointerEvents: isFlipped ? 'none' : 'auto',
             }}
             title="Click photo to flip and reveal the digital visiting card"
             role="button"
@@ -663,6 +684,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             aria-label="Flip digital visiting card to view contact details"
             tabIndex={isFlipped ? -1 : 0}
             onKeyDown={(e) => {
+              if (e.target !== e.currentTarget) return;
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 handleToggleFlip(true);
@@ -685,13 +707,14 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                   backgroundColor: '#F3EFE6',
                   backgroundImage: 'linear-gradient(to right, rgba(0, 0, 0, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 0, 0, 0.06) 1px, transparent 1px)',
                   backgroundSize: '20px 20px',
-                  transformStyle: 'preserve-3d',
                   boxShadow: isHovered && !prefersReducedMotion
                     ? `${8 - normalizedPos.x * 4}px ${8 - normalizedPos.y * 4}px 0px #000000, 0 20px 38px -8px rgba(0, 0, 0, 0.5)`
                     : '8px 8px 0px #000000, 0 10px 20px -5px rgba(0, 0, 0, 0.3)',
-                  transition: isHovered
-                    ? 'box-shadow 80ms ease-out'
-                    : 'box-shadow 450ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: prefersReducedMotion
+                    ? 'none'
+                    : isHovered
+                      ? 'box-shadow 80ms ease-out'
+                      : 'box-shadow 450ms cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
               >
                 {/* TOP LEFT: "CLICK TO FLIP" Badge */}
@@ -743,7 +766,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                           height={320}
                           onLoad={frontAvatar.handleLoad}
                           onError={frontAvatar.handleError}
-                          className={`w-full h-full object-contain object-bottom select-none group-hover/front:scale-104 transition-[opacity,transform] duration-200 ${
+                          className={`w-full h-full object-contain object-bottom select-none group-hover/front:scale-104 motion-reduce:group-hover/front:scale-100 motion-reduce:transition-none transition-[opacity,transform] duration-200 ${
                             frontAvatar.isLoaded ? 'opacity-100' : 'opacity-0'
                           }`}
                           decoding="async"
@@ -775,9 +798,11 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                       mixBlendMode: 'screen',
                       transform: `translate3d(${glowShiftXFront}px, ${glowShiftYFront}px, 0)`,
                       opacity: isHovered && !prefersReducedMotion ? 1 : 0,
-                      transition: isHovered
-                        ? 'transform 80ms ease-out, opacity 250ms ease-out'
-                        : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 350ms ease-out',
+                      transition: prefersReducedMotion
+                        ? 'none'
+                        : isHovered
+                          ? 'transform 80ms ease-out, opacity 250ms ease-out'
+                          : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 350ms ease-out',
                       willChange: 'transform, opacity',
                     }}
                   />
@@ -794,18 +819,22 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
           <div
             ref={backFaceRef}
             onClick={() => handleToggleFlip(true)}
-            className="absolute inset-0 w-full h-full rounded-xl border-2 border-rose-500/85 bg-[#0B0E17] text-white p-3.5 sm:p-4 md:p-4.5 flex flex-col justify-between cursor-pointer group/back"
+            className={`absolute inset-0 w-full h-full rounded-xl border-2 border-rose-500/85 bg-[#0B0E17] text-white p-3.5 sm:p-4 md:p-4.5 flex flex-col justify-between group/back ${
+              !isFlipped ? 'pointer-events-none' : 'pointer-events-auto cursor-pointer'
+            }`}
             style={{
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
-              transformStyle: 'preserve-3d',
+              transform: 'rotateY(180deg) translateZ(1px)',
+              pointerEvents: !isFlipped ? 'none' : 'auto',
               boxShadow: isHovered && !prefersReducedMotion
                 ? `${8 - normalizedPos.x * 4}px ${8 - normalizedPos.y * 4}px 0px 0px var(--border-color), 0 20px 38px -8px rgba(0, 0, 0, 0.75)`
                 : '8px 8px 0px 0px var(--border-color), 0 10px 20px -5px rgba(0, 0, 0, 0.45)',
-              transition: isHovered
-                ? 'box-shadow 80ms ease-out'
-                : 'box-shadow 450ms cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: prefersReducedMotion
+                ? 'none'
+                : isHovered
+                  ? 'box-shadow 80ms ease-out'
+                  : 'box-shadow 450ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
             title="Click anywhere on card to flip back to photo cover [Shortcut: F]"
             role="button"
@@ -814,6 +843,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             aria-label="Flip digital visiting card back to portrait photo"
             tabIndex={!isFlipped ? -1 : 0}
             onKeyDown={(e) => {
+              if (e.target !== e.currentTarget) return;
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 handleToggleFlip(true);
@@ -834,7 +864,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             <div className="relative z-50 flex items-center justify-between border-b border-white/10 pb-2 mb-2">
               <div className="flex items-center gap-2">
                 <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                  <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                 </span>
                 <span className="font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -857,7 +887,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                     e.stopPropagation();
                     handleToggleFlip(true);
                   }}
-                  className="flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 rounded-xs font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase transition-colors cursor-pointer"
+                  className="relative z-10 flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 rounded-xs font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase transition-colors cursor-pointer"
                   title="Click to flip back to photo cover [Shortcut: F]"
                 >
                   <RotateCw className="w-3 h-3" />
@@ -896,10 +926,10 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                   <AnimatePresence>
                     {downloadMenuOpen && (
                       <motion.div
-                        initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -4, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                        transition={{ duration: 0.15 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
                         style={{ 
                           backgroundColor: '#111318', 
                           background: '#111318',
@@ -1094,36 +1124,39 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
 
                 {/* Open to Opportunities Status */}
                 <div className="flex items-center">
-                  <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-xs text-[7.5px] sm:text-[8.5px] font-mono leading-none tracking-wider text-emerald-300 font-bold uppercase">
-                    <span className="relative flex h-1.5 w-1.5 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
-                    </span>
-                    <span className="inline-block pt-[0.5px]">Open to Opportunities</span>
+                    <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-xs text-[7.5px] sm:text-[8.5px] font-mono leading-none tracking-wider text-emerald-300 font-bold uppercase">
+                      <span className="relative flex h-1.5 w-1.5 shrink-0">
+                        <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
+                      </span>
+                      <span className="inline-block pt-[0.5px]">Open to Opportunities</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Right Column (Col 5): Direct Channels + QR Code */}
-              <div className="col-span-5 flex flex-col justify-between gap-1.5 border-l border-white/10 pl-3">
-                {/* Contact Links (each stops flip propagation) */}
-                <div className="flex flex-col gap-1 font-mono text-[8px] sm:text-[8.5px]">
-                  {/* Email with 1-click copy */}
-                  <div 
-                    onClick={handleCopyEmail}
-                    className="flex items-center justify-between px-2 py-1 bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/40 rounded-xs transition-colors cursor-pointer group/link"
-                    title="Click to copy email address"
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Mail className="w-2.5 h-2.5 text-rose-500 shrink-0" />
-                      <span className="truncate text-white/90 group-hover/link:text-white">mjyogananth@gmail.com</span>
-                    </div>
-                    {copiedEmail ? (
-                      <Check className="w-2.5 h-2.5 text-emerald-400 shrink-0 ml-1" />
-                    ) : (
-                      <Copy className="w-2 h-2 text-white/40 group-hover/link:text-rose-400 shrink-0 ml-1" />
-                    )}
-                  </div>
+                {/* Right Column (Col 5): Direct Channels + QR Code */}
+                <div className="col-span-5 flex flex-col justify-between gap-1.5 border-l border-white/10 pl-3">
+                  {/* Contact Links (each stops flip propagation) */}
+                  <div className="flex flex-col gap-1 font-mono text-[8px] sm:text-[8.5px]">
+                    {/* Email with 1-click copy */}
+                    <button
+                      type="button"
+                      tabIndex={!isFlipped ? -1 : 0}
+                      onClick={handleCopyEmail}
+                      className="w-full text-left flex items-center justify-between px-2 py-1 bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/40 rounded-xs transition-colors cursor-pointer group/link"
+                      title="Click to copy email address"
+                      aria-label={copiedEmail ? 'Email copied to clipboard' : 'Copy email address mjyogananth@gmail.com'}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Mail className="w-2.5 h-2.5 text-rose-500 shrink-0" />
+                        <span className="truncate text-white/90 group-hover/link:text-white">mjyogananth@gmail.com</span>
+                      </div>
+                      {copiedEmail ? (
+                        <Check className="w-2.5 h-2.5 text-emerald-400 shrink-0 ml-1" />
+                      ) : (
+                        <Copy className="w-2 h-2 text-white/40 group-hover/link:text-rose-400 shrink-0 ml-1" />
+                      )}
+                    </button>
 
                   {/* LinkedIn */}
                   <a
@@ -1182,7 +1215,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                         />
                       ) : (
                         <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center bg-gray-100 text-black">
-                          <QrIcon className="w-4 h-4 animate-pulse" />
+                          <QrIcon className="w-4 h-4 animate-pulse motion-reduce:animate-none" />
                         </div>
                       )}
                     </div>
@@ -1246,10 +1279,12 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                   mixBlendMode: 'screen',
                   transform: `translate3d(${glowShiftXBack}px, ${glowShiftYBack}px, 0)`,
                   opacity: isHovered && !prefersReducedMotion ? 1 : 0,
-                  transition: isHovered
-                    ? 'transform 80ms ease-out, opacity 250ms ease-out'
-                    : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 350ms ease-out',
-                  willChange: 'transform, opacity',
+                  transition: prefersReducedMotion
+                    ? 'none'
+                    : isHovered
+                      ? 'transform 80ms ease-out, opacity 250ms ease-out'
+                      : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 350ms ease-out',
+                  willChange: prefersReducedMotion ? 'auto' : 'transform, opacity',
                 }}
               />
             </div>
@@ -1262,9 +1297,10 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
       <AnimatePresence>
         {toastMessage && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.95 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
             className="fixed bottom-6 right-6 z-50 bg-[#0B0E17] text-white border-2 border-rose-500 px-4 py-2.5 rounded-xs shadow-2xl flex items-center gap-2.5 font-mono text-xs"
           >
             <CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" />

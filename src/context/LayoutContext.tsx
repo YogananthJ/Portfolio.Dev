@@ -8,6 +8,7 @@ import {
   LayoutSettings 
 } from '../types/layout';
 import { getCurrentUrlParam, trackThemeChange } from '../utils/urlActivityTracker';
+import { soundFX } from '../utils/soundEffects';
 
 interface LayoutContextType extends LayoutSettings {
   setLayoutMode: (mode: LayoutMode) => void;
@@ -22,6 +23,8 @@ interface LayoutContextType extends LayoutSettings {
   isDark: boolean;
   isThemeTransitioning: boolean;
   toggleTheme: () => void;
+  soundEnabled: boolean;
+  toggleSound: () => void;
 }
 
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
@@ -33,6 +36,7 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [splitRatio, setSplitRatio] = useState<number>(50);
   const [activeSimulatorId, setActiveSimulatorId] = useState<string>('pdf-rag');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => soundFX.getStatus());
 
   // Appearance (Light, Dark, System) with URL query override and localStorage persistence
   const [appearance, setAppearanceState] = useState<AppearanceMode>(() => {
@@ -83,10 +87,16 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
+  const toggleSound = () => {
+    const next = soundFX.toggle();
+    setSoundEnabled(next);
+  };
+
   const handleSetLayoutMode = (mode: LayoutMode) => {
     setLayoutMode(mode);
-    if (mode === 'split') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (mode === 'split' && typeof window !== 'undefined') {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     }
   };
 
@@ -178,6 +188,7 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         accentTheme,
         isDark,
         isThemeTransitioning,
+        soundEnabled,
         setLayoutMode: handleSetLayoutMode,
         setViewMode,
         setDensity,
@@ -188,6 +199,7 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setAccentTheme,
         toggleSidebar,
         toggleTheme,
+        toggleSound,
       }}
     >
       {children}

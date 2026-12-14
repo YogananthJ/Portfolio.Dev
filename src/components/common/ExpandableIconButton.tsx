@@ -76,31 +76,41 @@ export interface ExpandableIconButtonProps
   extends SharedExpandableProps,
     Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {}
 
-export const ExpandableIconButton: React.FC<ExpandableIconButtonProps> = ({
-  variant = 'header',
-  icon,
-  label,
-  className = '',
-  labelClassName = '',
-  type = 'button',
-  ...buttonProps
-}) => {
-  const touchPreviewProps = useTouchExpandPreview();
-  const variantClass =
-    variant === 'floating' ? 'expandable-icon-btn--floating' : 'expandable-icon-btn--header';
+export const ExpandableIconButton = React.forwardRef<
+  HTMLButtonElement,
+  ExpandableIconButtonProps
+>(
+  (
+    {
+      variant = 'header',
+      icon,
+      label,
+      className = '',
+      labelClassName = '',
+      type = 'button',
+      ...buttonProps
+    },
+    ref
+  ) => {
+    const touchPreviewProps = useTouchExpandPreview();
+    const variantClass =
+      variant === 'floating' ? 'expandable-icon-btn--floating' : 'expandable-icon-btn--header';
 
-  return (
-    <button
-      type={type}
-      className={`expandable-icon-btn ${variantClass} ${className}`}
-      {...touchPreviewProps}
-      {...buttonProps}
-    >
-      {icon}
-      <ExpandableLabel className={labelClassName}>{label}</ExpandableLabel>
-    </button>
-  );
-};
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={`expandable-icon-btn ${variantClass} ${className}`}
+        {...touchPreviewProps}
+        {...buttonProps}
+      >
+        {icon}
+        <ExpandableLabel className={labelClassName}>{label}</ExpandableLabel>
+      </button>
+    );
+  }
+);
+ExpandableIconButton.displayName = 'ExpandableIconButton';
 
 export interface ExpandableIconLinkProps
   extends SharedExpandableProps,

@@ -1463,6 +1463,12 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+      return;
+    }
     e.stopPropagation();
     if (e.key === 'Enter') {
       handleCommand(inputVal);

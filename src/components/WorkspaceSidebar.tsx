@@ -21,6 +21,9 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({ onSelectProj
     if (!sidebarOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+          return;
+        }
         e.preventDefault();
         closeSidebarAndRestoreFocus();
       }
@@ -34,13 +37,13 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({ onSelectProj
   return (
     <aside
       aria-label="Workspace Quick-Jump Navigator"
-      className="fixed top-16 left-0 bottom-0 z-30 w-72 sm:w-80 bg-[var(--bg-surface)] border-r border-[var(--border-color)] shadow-xl flex flex-col justify-between overflow-y-auto font-mono text-xs animate-in slide-in-from-left duration-200"
+      className="fixed top-14 sm:top-16 left-0 bottom-0 z-30 w-72 sm:w-80 bg-[var(--bg-surface)] border-r border-[var(--border-color)] shadow-xl flex flex-col justify-between overflow-y-auto font-mono text-xs animate-in slide-in-from-left duration-200 motion-reduce:animate-none"
     >
       {/* Top Header */}
       <div>
         <div className="p-4 bg-[var(--bg-card)] text-[var(--text-main)] flex items-center justify-between border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] animate-pulse"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] animate-pulse motion-reduce:animate-none"></span>
             <span className="font-bold uppercase tracking-wider text-xs">Project Directory</span>
           </div>
           <button
@@ -94,9 +97,12 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({ onSelectProj
       {/* Footer Navigation */}
       <div className="p-4 bg-[var(--bg-card)] border-t border-[var(--border-color)] space-y-2">
         <button
-          onClick={() => setLayoutMode('split')}
+          onClick={() => {
+            setSidebarOpen(false);
+            setLayoutMode('split');
+          }}
           type="button"
-          className="w-full py-2 px-3 text-center bg-[var(--accent)] text-white font-bold uppercase tracking-wider text-[11px] hover:opacity-90 transition-opacity"
+          className="w-full py-2 px-3 text-center bg-[var(--accent)] text-white font-bold uppercase tracking-wider text-[11px] hover:opacity-90 transition-opacity motion-reduce:transition-none cursor-pointer"
         >
           Open Dual-Pane Workbench
         </button>

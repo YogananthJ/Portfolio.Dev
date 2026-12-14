@@ -25,14 +25,19 @@ import { trackSectionNavigation } from '../../utils/urlActivityTracker';
 interface QuickActionsMenuProps {
   onOpenTerminal?: () => void;
   onNavigateSection?: (sectionId: string) => void;
+  openSignal?: boolean;
+  onOpenSignalHandled?: () => void;
 }
 
 export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
   onOpenTerminal,
   onNavigateSection,
+  openSignal = false,
+  onOpenSignalHandled,
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerBtnRef = useRef<HTMLButtonElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
   const {
@@ -41,10 +46,10 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
     isDark,
     toggleTheme,
     layoutMode,
-    setLayoutMode
+    setLayoutMode,
+    soundEnabled,
+    toggleSound,
   } = useLayout();
-
-  const [soundActive, setSoundActive] = useState<boolean>(() => soundFX.getStatus());
 
   // Click outside listener to dismiss menu
   useEffect(() => {
@@ -62,21 +67,36 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
     };
   }, [isOpen]);
 
-  // Keyboard shortcut: Escape to close
+  // Open deterministically when triggered from Mobile Drawer and reset signal immediately
+  useEffect(() => {
+    if (openSignal) {
+      setIsOpen(true);
+      onOpenSignalHandled?.();
+    }
+  }, [openSignal, onOpenSignalHandled]);
+
+  useEffect(() => {
+    const handleOpenQuickActions = () => setIsOpen(true);
+    window.addEventListener('open-quick-actions', handleOpenQuickActions);
+    return () => window.removeEventListener('open-quick-actions', handleOpenQuickActions);
+  }, []);
+
+  // Keyboard shortcut: Escape to close and restore trigger focus
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
+        const focusWasInside = menuRef.current?.contains(document.activeElement);
         setIsOpen(false);
+        if (focusWasInside) {
+          window.requestAnimationFrame(() => {
+            triggerBtnRef.current?.focus({ preventScroll: true });
+          });
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
-
-  const handleToggleSound = () => {
-    const next = soundFX.toggle();
-    setSoundActive(next);
-  };
 
   const handleJumpToSection = (sectionId: string) => {
     soundFX.playClick(880);
@@ -92,9 +112,9 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
     setTimeout(() => {
       const el = document.getElementById(sectionId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        el.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth' });
       } else if (sectionId === 'overview') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
       }
     }, 50);
   };
@@ -107,7 +127,7 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
       return;
     }
     trackSectionNavigation('home', { historyMode: 'push' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
   };
 
   const SECTIONS = [
@@ -122,7 +142,7 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
     <aside
       ref={menuRef}
       aria-label="Quick Actions Navigation & Preferences"
-      className="fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-30 pointer-events-auto font-mono text-xs select-none"
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 sm:bottom-5 sm:left-5 z-30 pointer-events-auto font-mono text-xs select-none"
     >
       {/* Expandable Menu Panel */}
       <AnimatePresence>
@@ -131,8 +151,8 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute bottom-full left-0 mb-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-[var(--bg-surface)] text-[var(--text-main)] border-2 border-[var(--border-color)] shadow-2xl p-4 origin-bottom-left max-h-[80vh] overflow-y-auto"
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute bottom-full left-0 mb-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] bg-[var(--bg-surface)] text-[var(--text-main)] border-2 border-[var(--border-color)] shadow-2xl p-4 origin-bottom-left max-h-[80vh] overflow-y-auto"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2.5 mb-3">
@@ -185,9 +205,9 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
               >
                 <div className="flex items-center gap-2">
                   {isDark ? (
-                    <Sun className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-45 transition-transform" />
+                    <Sun className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-45 transition-transform motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />
                   ) : (
-                    <Moon className="w-3.5 h-3.5 text-[var(--accent)] group-hover:-rotate-12 transition-transform" />
+                    <Moon className="w-3.5 h-3.5 text-[var(--accent)] group-hover:-rotate-12 transition-transform motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />
                   )}
                   <span className="font-bold text-[11px]">
                     {isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -215,7 +235,8 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
                         setAppearance(item.id as any);
                       }}
                       type="button"
-                      className={`py-1.5 px-2 text-center border font-bold uppercase transition-colors flex items-center justify-center gap-1 text-[10px] cursor-pointer ${
+                      aria-pressed={isSelected}
+                      className={`py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1 text-[10px] cursor-pointer ${
                         isSelected
                           ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs'
                           : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
@@ -268,12 +289,18 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
                 </button>
 
                 <button
-                  onClick={handleToggleSound}
+                  onClick={toggleSound}
                   type="button"
-                  className="py-1.5 px-2 flex items-center justify-center gap-1.5 border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--text-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer text-[10px] font-bold uppercase"
+                  aria-pressed={soundEnabled}
+                  aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+                  className="py-1.5 px-2 flex items-center justify-center gap-1.5 border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--text-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors motion-reduce:transition-none cursor-pointer text-[10px] font-bold uppercase"
                 >
-                  {soundActive ? <Volume2 className="w-3 h-3 text-emerald-400" /> : <VolumeX className="w-3 h-3 text-zinc-400" />}
-                  <span>{soundActive ? 'Audio ON' : 'Audio OFF'}</span>
+                  {soundEnabled ? (
+                    <Volume2 className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="w-3 h-3 text-zinc-400" aria-hidden="true" />
+                  )}
+                  <span>{soundEnabled ? 'Audio ON' : 'Audio OFF'}</span>
                 </button>
               </div>
 
@@ -285,13 +312,13 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
                     onOpenTerminal();
                   }}
                   type="button"
-                  className="w-full py-1.5 px-2 flex items-center justify-between border border-zinc-700/60 bg-zinc-900/60 text-zinc-300 hover:text-white hover:border-[var(--accent)] transition-colors cursor-pointer text-[10px] font-mono mt-1"
+                  className="w-full py-1.5 px-2 flex items-center justify-between border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors motion-reduce:transition-none cursor-pointer text-[10px] font-mono font-bold mt-1"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Terminal className="w-3 h-3 text-[var(--accent)]" />
+                    <Terminal className="w-3 h-3 text-[var(--accent)]" aria-hidden="true" />
                     <span>Terminal Console</span>
                   </span>
-                  <span className="text-[9px] px-1 py-0.5 bg-white/10 rounded-xs text-white">
+                  <span className="text-[9px] px-1.5 py-0.5 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] rounded-xs">
                     Cmd+K
                   </span>
                 </button>
@@ -303,6 +330,8 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
 
       {/* Main Trigger Button */}
       <ExpandableIconButton
+        ref={triggerBtnRef}
+        id="quick-actions-trigger"
         variant="floating"
         onClick={() => {
           soundFX.playClick(isOpen ? 650 : 850);
@@ -310,7 +339,7 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
         }}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        aria-label="Toggle Quick Actions menu"
+        aria-label="Quick actions"
         title="Quick Actions"
         className={`inline-flex text-xs font-mono font-bold uppercase tracking-wider bg-[var(--bg-surface)] text-[var(--text-main)] border-2 shadow-md cursor-pointer ${
           isOpen
@@ -319,18 +348,20 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
         }`}
         icon={
           <Zap
-            className={`w-3.5 h-3.5 shrink-0 text-[var(--accent)] transition-transform duration-200 ${
+            className={`w-3.5 h-3.5 shrink-0 text-[var(--accent)] transition-transform duration-200 motion-reduce:transition-none motion-reduce:scale-100 ${
               isOpen ? 'scale-110' : ''
             }`}
+            aria-hidden="true"
           />
         }
         label={
           <>
             <span>Quick Actions</span>
             <ChevronUp
-              className={`w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
+              className={`w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${
                 isOpen ? 'rotate-180' : ''
               }`}
+              aria-hidden="true"
             />
           </>
         }

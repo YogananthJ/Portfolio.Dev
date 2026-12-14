@@ -1,16 +1,21 @@
 import React, { useEffect, useState, memo } from 'react';
 import {
   ArrowDown,
+  ArrowDownRight,
+  BadgeCheck,
+  FileText,
   Github,
   Linkedin,
   Terminal,
   Sparkles,
   Copy,
   Check,
+  Trophy,
 } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { DigitalVisitingCard } from './DigitalVisitingCard';
 import { ParticleNetworkCanvas } from './common/ParticleNetworkCanvas';
+import { soundFX } from '../utils/soundEffects';
 
 interface HeroProps {
   onOpenTerminal: () => void;
@@ -61,6 +66,8 @@ const HeroLiveClock = memo(function HeroLiveClock() {
 
 export const Hero: React.FC<HeroProps> = ({
   onOpenTerminal,
+  onExploreWork,
+  onOpenResume,
 }) => {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
@@ -68,6 +75,25 @@ export const Hero: React.FC<HeroProps> = ({
     navigator.clipboard.writeText(PERSONAL_INFO.email);
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2400);
+  };
+
+  const handleExploreProjectsClick = () => {
+    soundFX.playClick();
+    if (onExploreWork) {
+      onExploreWork();
+      return;
+    }
+    const projectsEl = document.getElementById('projects');
+    if (projectsEl) {
+      projectsEl.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleViewResumeClick = () => {
+    soundFX.playClick();
+    if (onOpenResume) {
+      onOpenResume();
+    }
   };
 
   return (
@@ -78,19 +104,21 @@ export const Hero: React.FC<HeroProps> = ({
       {/* Dynamic Self-Reorganizing Interactive Particle Network */}
       <ParticleNetworkCanvas />
 
-      {/* Top Telemetry Bar */}
-      <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 z-10">
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs font-mono border-b border-[var(--border-color)] pb-2.5 sm:pb-3">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      {/* Top Telemetry Bar (Level 01) */}
+      <div className="@container max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 z-10">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] sm:text-xs font-mono border-b border-[var(--border-color)] pb-2.5 sm:pb-3">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
             <span className="inline-flex items-center gap-1.5 sm:gap-2 font-bold text-[#E11D48] shrink-0">
-              <span className="w-2 h-2 rounded-full bg-[#E11D48] animate-ping" aria-hidden="true"></span>
+              <span className="w-2 h-2 rounded-full bg-[#E11D48] animate-ping motion-reduce:animate-none" aria-hidden="true"></span>
               ENGINEERING RADAR
             </span>
-            <span className="text-[var(--text-muted)]/50 hidden sm:inline" aria-hidden="true">/</span>
-            <span className="text-[var(--text-muted)] hidden sm:inline truncate">{PERSONAL_INFO.role}</span>
+            <span className="text-[var(--text-muted)]/50 hidden @[620px]:inline" aria-hidden="true">/</span>
+            <span className="text-[var(--text-muted)] text-[10.5px] @[480px]:text-xs leading-snug">
+              AI Applications &amp; Full-Stack Development
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 text-[11px] sm:text-xs text-[var(--text-muted)] font-mono">
+          <div className="flex items-center gap-2 sm:gap-4 text-[11px] sm:text-xs text-[var(--text-muted)] font-mono shrink-0">
             <span className="hidden min-[420px]:inline">{PERSONAL_INFO.location}</span>
             <span className="text-[var(--text-muted)]/50 hidden min-[420px]:inline" aria-hidden="true">/</span>
             <HeroLiveClock />
@@ -99,77 +127,143 @@ export const Hero: React.FC<HeroProps> = ({
       </div>
 
       {/* Center Hero Stage */}
-      <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-8 lg:py-10 z-10 flex-1 flex flex-col justify-center">
-        {/* Monolithic Display Headline + Primary Actions + Cartoon Visiting Card */}
+      <div className="@container max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-5 sm:py-8 lg:py-10 z-10 flex-1 flex flex-col justify-center">
+        {/* Monolithic Display Headline + Positioning + Primary Actions + Cartoon Visiting Card */}
         <div className="relative mb-6 sm:mb-8 lg:mb-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 2xl:gap-12 items-center">
-            {/* Left Column: Identity and Concise Credentials */}
-            <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7">
-              <h1 className="font-display text-4xl sm:text-6xl md:text-7xl lg:text-[72px] xl:text-[86px] 2xl:text-[100px] leading-[0.92] tracking-tight uppercase text-[var(--text-main)] drop-shadow-sm">
+          <div className="grid grid-cols-1 @[920px]:grid-cols-12 gap-7 @[640px]:gap-8 @[1200px]:gap-10 @[1400px]:gap-12 items-center">
+            {/* Left Column: Levels 02–06 */}
+            <div className="@[920px]:col-span-7 min-w-0">
+              {/* Level 02 — Primary Name */}
+              <h1 className="font-display text-[34px] min-[375px]:text-[40px] @[520px]:text-5xl @[680px]:text-6xl @[920px]:text-[64px] @[1120px]:text-[78px] @[1340px]:text-[92px] leading-[0.94] tracking-tight uppercase text-[var(--text-main)] drop-shadow-sm">
                 Yogananth J
               </h1>
 
-              <div className="mt-3 sm:mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-semibold text-[var(--text-muted)] max-w-2xl font-mono select-text">
-                <span className="text-[var(--text-main)]">AI Engineer</span>
-                <span className="text-[var(--accent)] font-bold" aria-hidden="true">·</span>
-                <span>Vibeathon 6.0 Top 60 Finalist</span>
-                <span className="text-[var(--accent)] font-bold" aria-hidden="true">·</span>
-                <span>Certified Claude Developer</span>
+              {/* Level 03 — Professional Title */}
+              <p className="mt-3 @[640px]:mt-4 font-sans text-lg @[480px]:text-xl @[920px]:text-[22px] @[1200px]:text-2xl font-bold tracking-tight text-[var(--text-main)] leading-snug select-text flex flex-col @[520px]:flex-row @[520px]:flex-wrap @[520px]:items-baseline gap-y-0.5">
+                <span>AI Application Developer</span>
+                <span className="hidden @[520px]:inline text-[var(--accent)] font-black mx-2" aria-hidden="true">·</span>
+                <span>Prompt Engineer</span>
+              </p>
+
+              {/* Level 04 — Value Proposition */}
+              <p className="mt-2.5 @[640px]:mt-3.5 font-sans text-[15px] @[640px]:text-base @[1120px]:text-[17px] text-[var(--text-muted)] leading-[1.6] max-w-[52ch] select-text">
+                I build intelligent applications with AI agents, language models and computer vision.
+              </p>
+
+              {/* Level 05 — Verified Credentials Row */}
+              <ul
+                aria-label="Verified credentials"
+                className="mt-4 @[640px]:mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs @[640px]:text-[13px] font-mono font-semibold text-[var(--text-muted)] select-text"
+              >
+                <li className="inline-flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
+                  <span className="text-[var(--text-main)]">Vibeathon 6.0 Top 60 Finalist</span>
+                </li>
+                <li className="text-[var(--accent)] font-bold hidden @[480px]:inline" aria-hidden="true">
+                  ·
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <BadgeCheck className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
+                  <span className="text-[var(--text-main)]">Certified Claude Developer</span>
+                </li>
+              </ul>
+
+              {/* Level 06 — Primary & Secondary Action Buttons */}
+              <div className="mt-5 @[640px]:mt-7 flex flex-col @[420px]:flex-row @[420px]:flex-wrap items-stretch @[420px]:items-center gap-3 @[640px]:gap-4">
+                <button
+                  type="button"
+                  onClick={handleExploreProjectsClick}
+                  className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:shadow-[6px_6px_0px_0px_var(--border-color)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,background-color] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
+                >
+                  <span>Explore Projects</span>
+                  <ArrowDownRight
+                    className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover:translate-x-0.5 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {onOpenResume && (
+                  <button
+                    type="button"
+                    onClick={handleViewResumeClick}
+                    className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--bg-card)] text-[var(--text-main)] border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:shadow-[6px_6px_0px_0px_var(--accent)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,border-color,color] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
+                  >
+                    <FileText
+                      className="w-4 h-4 shrink-0 text-[var(--accent)] transition-transform duration-150 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
+                      aria-hidden="true"
+                    />
+                    <span>View Resume</span>
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Right Column: Cartoon Digital Visiting Card with Flip Interaction */}
-            <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 relative flex items-center justify-center lg:justify-end z-20 w-full">
+            <div className="@[920px]:col-span-5 relative flex items-center justify-center @[920px]:justify-end z-20 w-full">
               <DigitalVisitingCard />
             </div>
           </div>
         </div>
 
-        {/* Detailed Developer Profile & Direct Touchpoints (below first-screen CTA + Card on mobile) */}
+        {/* About Me & Direct Touchpoints */}
         <div
           id="about"
-          className="mt-2 sm:mt-4 flex flex-col justify-between bg-[var(--bg-card)] border-2 border-[var(--border-color)] p-5 sm:p-8 shadow-sm rounded-xs relative select-text"
+          className="@container mt-2 sm:mt-4 bg-[var(--bg-card)] border-2 border-[var(--border-color)] p-5 @[640px]:p-7 @[1024px]:p-8 shadow-sm rounded-xs relative select-text"
         >
-          <div>
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-3 font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
-              Developer Profile &amp; Mission
-            </div>
-            <p className="text-sm sm:text-base text-[var(--text-main)] leading-relaxed mb-4 font-medium">
-              {PERSONAL_INFO.bio}
-            </p>
-            <div className="p-3 bg-amber-50 border border-amber-700/35 text-xs text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300 mb-4 font-mono leading-relaxed">
-              {PERSONAL_INFO.statusNote}
+          <div className="max-w-[66ch]">
+            <h2 className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-3.5 @[640px]:mb-4 font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
+              <span>ABOUT ME</span>
+            </h2>
+
+            <div className="space-y-3.5">
+              <p className="text-[15px] @[640px]:text-base @[1024px]:text-[17px] text-[var(--text-main)] leading-[1.65] font-normal">
+                I&apos;m Yogananth, a developer focused on{' '}
+                <strong className="font-semibold text-[var(--text-main)]">AI applications</strong> and{' '}
+                <strong className="font-semibold text-[var(--text-main)]">full-stack development</strong>.
+                I build intelligent tools using large language models,{' '}
+                <strong className="font-semibold text-[var(--text-main)]">AI agents</strong> and{' '}
+                <strong className="font-semibold text-[var(--text-main)]">computer vision</strong>, and
+                bring them to life through interactive web applications.
+              </p>
+
+              <p className="text-sm @[640px]:text-[15px] text-[var(--text-muted)] leading-[1.65] font-normal">
+                My interests include{' '}
+                <strong className="font-semibold text-[var(--text-main)]">prompt engineering</strong>,
+                retrieval-augmented generation (RAG) and intelligent automation. I&apos;m currently
+                looking for opportunities to apply these skills, collaborate with experienced teams and
+                solve real-world problems.
+              </p>
             </div>
           </div>
 
           {/* Social and Direct Email Touchpoints */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border-color)] text-xs font-mono">
-            <div className="flex flex-wrap items-center gap-3">
+          <div className="mt-5 @[640px]:mt-6 pt-4 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <a
                 href={PERSONAL_INFO.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 py-1 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150"
               >
-                <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                <Github className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>GitHub</span>
               </a>
               <a
                 href={PERSONAL_INFO.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 py-1 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150"
               >
-                <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
+                <Linkedin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>LinkedIn</span>
               </a>
               <button
                 onClick={onOpenTerminal}
                 type="button"
-                className="sm:hidden inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
+                className="sm:hidden inline-flex items-center gap-1.5 py-1 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer"
               >
-                <Terminal className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <Terminal className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
                 <span>CLI</span>
               </button>
             </div>
@@ -177,17 +271,22 @@ export const Hero: React.FC<HeroProps> = ({
             <button
               onClick={handleCopyEmail}
               type="button"
-              className="inline-flex items-center gap-1.5 text-[var(--text-main)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer active:scale-[0.98]"
+              aria-label={
+                copiedEmail
+                  ? 'Email copied to clipboard'
+                  : `Copy email address ${PERSONAL_INFO.email}`
+              }
+              className="inline-flex items-center gap-1.5 py-1 max-w-full text-left text-[var(--text-main)] hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer active:scale-[0.98]"
             >
               {copiedEmail ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
                   <span className="text-emerald-500 font-bold">Email Copied!</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
-                  <span>{PERSONAL_INFO.email}</span>
+                  <Copy className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
+                  <span className="break-all @[400px]:break-normal">{PERSONAL_INFO.email}</span>
                 </>
               )}
             </button>
