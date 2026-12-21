@@ -5,7 +5,7 @@ import { recordMonitoredError } from '../../utils/errorMonitor';
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
-  fallbackRender?: (reset: () => void) => ReactNode;
+  fallbackRender?: (reset: () => void, error: Error | null) => ReactNode;
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       if (this.props.fallbackRender) {
-        return this.props.fallbackRender(this.handleResetState);
+        return this.props.fallbackRender(this.handleResetState, this.state.error);
       }
       if (this.props.fallback) {
         return this.props.fallback;

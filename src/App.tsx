@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { ProjectShowcase } from './components/ProjectShowcase';
@@ -16,6 +16,7 @@ import { ThemeTransitionOverlay } from './components/common/ThemeTransitionOverl
 import { useGlobalUtmTracking } from './hooks/useGlobalUtmTracking';
 import { useErrorMonitoring } from './hooks/useErrorMonitoring';
 import { useUrlActivityTracking } from './hooks/useUrlActivityTracking';
+import { useControlPlacement } from './hooks/useControlPlacement';
 import { trackGa4PageView, trackProjectModalOpen } from './utils/ga4';
 import {
   clearProjectParam,
@@ -31,30 +32,42 @@ import { SectionErrorBoundary } from './components/errors/SectionErrorBoundary';
 import { OfflineBanner } from './components/errors/OfflineBanner';
 import { AppExceptionPage } from './components/errors/pages/AppExceptionPage';
 
-const loadSkillsSection = () => import('./components/SkillsSection');
-const loadGitHubActivitySection = () => import('./components/GitHubActivitySection');
-const loadExperienceSection = () => import('./components/ExperienceSection');
-const loadContactSection = () => import('./components/ContactSection');
-const loadFooter = () => import('./components/Footer');
-const loadWorkspaceSidebar = () => import('./components/WorkspaceSidebar');
+import {
+  createRetryableLazy,
+  lazyWithRetry,
+  retryDynamicImport,
+} from './utils/lazyWithRetry';
 
-const SkillsSection = lazy(() =>
-  loadSkillsSection().then((m) => ({ default: m.SkillsSection }))
+const loadSkillsSection = () =>
+  retryDynamicImport(() => import('./components/SkillsSection'));
+const loadGitHubActivitySection = () =>
+  retryDynamicImport(() => import('./components/GitHubActivitySection'));
+const loadExperienceSection = () =>
+  retryDynamicImport(() => import('./components/ExperienceSection'));
+const loadContactSection = () =>
+  retryDynamicImport(() => import('./components/ContactSection'));
+const loadFooter = () =>
+  retryDynamicImport(() => import('./components/Footer'));
+const loadWorkspaceSidebar = () =>
+  retryDynamicImport(() => import('./components/WorkspaceSidebar'));
+
+const SkillsSection = createRetryableLazy(() =>
+  import('./components/SkillsSection').then((m) => ({ default: m.SkillsSection }))
 );
-const GitHubActivitySection = lazy(() =>
-  loadGitHubActivitySection().then((m) => ({ default: m.GitHubActivitySection }))
+const GitHubActivitySection = createRetryableLazy(() =>
+  import('./components/GitHubActivitySection').then((m) => ({ default: m.GitHubActivitySection }))
 );
-const ExperienceSection = lazy(() =>
-  loadExperienceSection().then((m) => ({ default: m.ExperienceSection }))
+const ExperienceSection = createRetryableLazy(() =>
+  import('./components/ExperienceSection').then((m) => ({ default: m.ExperienceSection }))
 );
-const ContactSection = lazy(() =>
-  loadContactSection().then((m) => ({ default: m.ContactSection }))
+const ContactSection = createRetryableLazy(() =>
+  import('./components/ContactSection').then((m) => ({ default: m.ContactSection }))
 );
-const Footer = lazy(() =>
-  loadFooter().then((m) => ({ default: m.Footer }))
+const Footer = createRetryableLazy(() =>
+  import('./components/Footer').then((m) => ({ default: m.Footer }))
 );
-const WorkspaceSidebar = lazy(() =>
-  loadWorkspaceSidebar().then((m) => ({ default: m.WorkspaceSidebar }))
+const WorkspaceSidebar = createRetryableLazy(() =>
+  import('./components/WorkspaceSidebar').then((m) => ({ default: m.WorkspaceSidebar }))
 );
 
 const SECTION_LOAD_ORDER = ['overview', 'projects', 'skills', 'github-activity', 'experience', 'contact'] as const;
@@ -74,7 +87,7 @@ function preloadSectionsThrough(domId: string): Promise<void> {
     promises.push(loadContactSection());
     promises.push(loadFooter());
   }
-  return Promise.all(promises).then(() => undefined);
+  return Promise.allSettled(promises).then(() => undefined);
 }
 
 interface LazySectionSlotProps {
@@ -145,54 +158,56 @@ const LazySectionSlot: React.FC<LazySectionSlotProps> = ({
   );
 };
 
-const ProjectModal = lazy(() =>
+const ProjectModal = createRetryableLazy(() =>
   import('./components/ProjectModal').then((m) => ({ default: m.ProjectModal }))
 );
-const ResumeModal = lazy(() =>
+const ResumeModal = createRetryableLazy(() =>
   import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }))
 );
-const TerminalDrawer = lazy(() =>
+const TerminalDrawer = createRetryableLazy(() =>
   import('./components/TerminalDrawer').then((m) => ({ default: m.TerminalDrawer }))
 );
-const SplitScreenWorkspace = lazy(() =>
+const SplitScreenWorkspace = createRetryableLazy(() =>
   import('./components/SplitScreenWorkspace').then((m) => ({ default: m.SplitScreenWorkspace }))
 );
-const ErrorHubModal = lazy(() =>
+const ErrorHubModal = createRetryableLazy(() =>
   import('./components/errors/ErrorHubModal').then((m) => ({ default: m.ErrorHubModal }))
 );
-const NotFoundPage = lazy(() =>
+const NotFoundPage = lazyWithRetry(() =>
   import('./components/errors/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
-const OfflinePage = lazy(() =>
+const OfflinePage = lazyWithRetry(() =>
   import('./components/errors/pages/OfflinePage').then((m) => ({ default: m.OfflinePage }))
 );
-const ServerErrorPage = lazy(() =>
+const ServerErrorPage = lazyWithRetry(() =>
   import('./components/errors/pages/ServerErrorPage').then((m) => ({ default: m.ServerErrorPage }))
 );
-const AccessDeniedPage = lazy(() =>
+const AccessDeniedPage = lazyWithRetry(() =>
   import('./components/errors/pages/AccessDeniedPage').then((m) => ({ default: m.AccessDeniedPage }))
 );
-const RequestTimeoutPage = lazy(() =>
+const RequestTimeoutPage = lazyWithRetry(() =>
   import('./components/errors/pages/RequestTimeoutPage').then((m) => ({ default: m.RequestTimeoutPage }))
 );
-const BadGatewayPage = lazy(() =>
+const BadGatewayPage = lazyWithRetry(() =>
   import('./components/errors/pages/BadGatewayPage').then((m) => ({ default: m.BadGatewayPage }))
 );
-const ServiceUnavailablePage = lazy(() =>
+const ServiceUnavailablePage = lazyWithRetry(() =>
   import('./components/errors/pages/ServiceUnavailablePage').then((m) => ({ default: m.ServiceUnavailablePage }))
 );
-const GatewayTimeoutPage = lazy(() =>
+const GatewayTimeoutPage = lazyWithRetry(() =>
   import('./components/errors/pages/GatewayTimeoutPage').then((m) => ({ default: m.GatewayTimeoutPage }))
 );
 
 function PortfolioMainContent() {
   const { layoutMode, setLayoutMode, setActiveSimulatorId, isThemeTransitioning, sidebarOpen } = useLayout();
+  const controlPlacement = useControlPlacement(layoutMode);
   const shouldReduceMotion = useReducedMotion();
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [isTerminalOpen, setIsTerminalOpen] = useState<boolean>(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState<boolean>(false);
   const [isGitHubExportOpen, setIsGitHubExportOpen] = useState<boolean>(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const [isQuickActionsModalOpen, setIsQuickActionsModalOpen] = useState<boolean>(false);
   const [pendingQuickActionsOpen, setPendingQuickActionsOpen] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>('overview');
   const [isErrorHubOpen, setIsErrorHubOpen] = useState<boolean>(false);
@@ -247,7 +262,7 @@ function PortfolioMainContent() {
 
   useUrlActivityTracking({
     isScrollTrackingEnabled: route.page === 'home' && layoutMode === 'standard',
-    isModalOpen: isAnyModalOpen || isMobileNavOpen,
+    isModalOpen: isAnyModalOpen || isMobileNavOpen || isQuickActionsModalOpen,
   });
 
   const getSectionDocumentTop = (el: HTMLElement): number => {
@@ -440,9 +455,9 @@ function PortfolioMainContent() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const BASE_URL = 'https://iam-mjyogananth.pages.dev';
-    const DEFAULT_TITLE = 'Yogananth J | AI/ML Engineer & Full-Stack Developer';
+    const DEFAULT_TITLE = 'Yogananth J | AI Application Developer & Full-Stack Builder';
     const DEFAULT_DESC =
-      'Portfolio of Yogananth J: AI/ML Engineer & Full-Stack Developer building RAG pipelines, CrewAI agents, PyTorch vision models, and React web apps.';
+      'Portfolio of Yogananth J: AI Application Developer and Prompt Engineer building RAG pipelines, CrewAI workflows, vision experiments, and React/Next.js web apps.';
 
     const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
       const el = document.querySelector(`meta[${attr}="${key}"]`);
@@ -758,7 +773,8 @@ function PortfolioMainContent() {
           layoutMode === 'standard' &&
           !isAnyModalOpen &&
           !sidebarOpen &&
-          !isMobileNavOpen
+          !isMobileNavOpen &&
+          !isQuickActionsModalOpen
         }
       />
 
@@ -766,10 +782,15 @@ function PortfolioMainContent() {
       <Header
         activeSection={activeSection}
         onNavigateSection={(sectionId) => navigateToSection(sectionId)}
+        onNavigateTop={() => navigateToSection('overview')}
         onOpenTerminal={() => setIsTerminalOpen(true)}
         onOpenResume={handleOpenResumeModal}
         onMobileMenuChange={setIsMobileNavOpen}
         onOpenQuickActions={() => setPendingQuickActionsOpen(true)}
+        controlPlacement={controlPlacement}
+        hideUtilityControls={isAnyModalOpen || sidebarOpen}
+        quickActionsOpenSignal={pendingQuickActionsOpen && controlPlacement === 'header-docked'}
+        onQuickActionsSignalHandled={() => setPendingQuickActionsOpen(false)}
       />
 
       {/* Customizable Workspace Sidebar Drawer (lazy loaded when opened) */}
@@ -818,7 +839,14 @@ function PortfolioMainContent() {
         <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-full overflow-x-clip focus:outline-none">
           <SectionErrorBoundary sectionName="Split-Screen Workspace">
             <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center font-mono text-xs text-[var(--text-muted)]">Loading split workspace...</div>}>
-              <SplitScreenWorkspace onOpenModal={handleOpenProjectModal} />
+              <SplitScreenWorkspace
+                onOpenModal={handleOpenProjectModal}
+                onOpenTerminal={() => setIsTerminalOpen(true)}
+                onNavigateSection={(sectionId) => navigateToSection(sectionId)}
+                openQuickActionsSignal={pendingQuickActionsOpen}
+                onQuickActionsSignalHandled={() => setPendingQuickActionsOpen(false)}
+                hideToolbarUtilities={isAnyModalOpen || sidebarOpen || isMobileNavOpen}
+              />
             </Suspense>
           </SectionErrorBoundary>
         </main>
@@ -841,7 +869,7 @@ function PortfolioMainContent() {
           </SectionErrorBoundary>
 
           {/* Core Toolkit & Competencies (Lazy) */}
-          <SectionErrorBoundary sectionName="Technical Skills">
+          <SectionErrorBoundary sectionName="Technical Skills" sectionId="skills">
             <LazySectionSlot
               id="skills"
               forceMount={mountedThroughIndex >= 2}
@@ -852,7 +880,7 @@ function PortfolioMainContent() {
           </SectionErrorBoundary>
 
           {/* GitHub Activity & Open-Source Metrics (Lazy) */}
-          <SectionErrorBoundary sectionName="GitHub Activity">
+          <SectionErrorBoundary sectionName="GitHub Activity" sectionId="github-activity">
             <LazySectionSlot
               id="github-activity"
               forceMount={mountedThroughIndex >= 3}
@@ -864,7 +892,7 @@ function PortfolioMainContent() {
           </SectionErrorBoundary>
 
           {/* Verified Milestones & Certifications (Lazy) */}
-          <SectionErrorBoundary sectionName="Experience & Milestones">
+          <SectionErrorBoundary sectionName="Experience & Milestones" sectionId="experience">
             <LazySectionSlot
               id="experience"
               forceMount={mountedThroughIndex >= 4}
@@ -875,7 +903,7 @@ function PortfolioMainContent() {
           </SectionErrorBoundary>
 
           {/* Contact & Inquiries (Lazy) */}
-          <SectionErrorBoundary sectionName="Contact Section">
+          <SectionErrorBoundary sectionName="Contact Section" sectionId="contact">
             <LazySectionSlot
               id="contact"
               forceMount={mountedThroughIndex >= 5}
@@ -969,7 +997,7 @@ function PortfolioMainContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-16 right-4 z-[60] max-w-xs px-3 py-2 bg-[var(--bg-surface)] text-[var(--text-main)] border border-[var(--border-color)] shadow-lg font-mono text-[11px] flex items-center justify-between gap-3"
+          className="fixed bottom-4 left-4 right-4 sm:top-16 sm:bottom-auto sm:left-auto sm:right-4 z-[60] sm:max-w-xs px-3 py-2 bg-[var(--bg-surface)] text-[var(--text-main)] border border-[var(--border-color)] shadow-lg font-mono text-[11px] flex items-center justify-between gap-3"
         >
           <span>{friendlyNotice}</span>
           <button
@@ -983,18 +1011,30 @@ function PortfolioMainContent() {
         </div>
       )}
 
-      {/* Floating workspace & navigation controls hidden when any modal/drawer/sidebar is open */}
-      {!isAnyModalOpen && !sidebarOpen && !isMobileNavOpen && (
+      {/* Outer-gutter floating utilities (>= 1840px) or mobile Quick Actions dialog (< 640px), hidden when modals/sidebar/drawer are active */}
+      {!isAnyModalOpen && !sidebarOpen && !isMobileNavOpen && controlPlacement === 'floating-gutter' && (
         <>
-          <BackToTop onNavigateTop={() => navigateToSection('overview')} />
+          <BackToTop variant="floating" onNavigateTop={() => navigateToSection('overview')} />
 
           <QuickActionsMenu
+            variant="floating"
             openSignal={pendingQuickActionsOpen}
             onOpenSignalHandled={() => setPendingQuickActionsOpen(false)}
             onOpenTerminal={() => setIsTerminalOpen(true)}
             onNavigateSection={(sectionId) => navigateToSection(sectionId)}
           />
         </>
+      )}
+
+      {!isAnyModalOpen && !sidebarOpen && !isMobileNavOpen && controlPlacement === 'mobile-integrated' && (
+        <QuickActionsMenu
+          variant="mobile-modal"
+          openSignal={pendingQuickActionsOpen}
+          onOpenSignalHandled={() => setPendingQuickActionsOpen(false)}
+          onOpenTerminal={() => setIsTerminalOpen(true)}
+          onNavigateSection={(sectionId) => navigateToSection(sectionId)}
+          onOpenChange={setIsQuickActionsModalOpen}
+        />
       )}
 
       {/* Global Framer Motion Glassmorphism Theme Transition Overlay */}

@@ -59,7 +59,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({ onSelectProj
         {/* Project List Quick Jump */}
         <div className="p-3 space-y-1.5">
           <div className="text-[10px] uppercase font-bold text-[var(--text-muted)] px-2 py-1">
-            10 Verified Projects
+            {PROJECTS.length} Portfolio Projects
           </div>
           {PROJECTS.map((p, idx) => {
             const isSelected = activeSimulatorId === p.id;

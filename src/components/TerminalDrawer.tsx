@@ -17,7 +17,7 @@ import {
   Compass,
   FileText
 } from 'lucide-react';
-import { PERSONAL_INFO, PROJECTS, SKILL_CATEGORIES, TIMELINE, CERTIFICATIONS } from '../data/portfolioData';
+import { PERSONAL_INFO, PROJECTS, SKILL_CATEGORIES, TIMELINE, CERTIFICATIONS, EDUCATION, DEDICATED_PROJECT_REPO_COUNT } from '../data/portfolioData';
 import { ARCHITECTURE_DATA } from '../data/architectureData';
 import { 
   TERMINAL_THEMES, 
@@ -77,7 +77,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
             <span>YOGANANTH DEVELOPER COMMAND CENTER [v2.6.2-prod]</span>
           </div>
           <div className="text-white/70">
-            Welcome! Type <button onClick={() => runCommand('help')} className="text-[#E11D48] underline font-bold cursor-pointer">help</button> to view all 40+ commands or try <button onClick={() => runCommand('neofetch')} className="text-emerald-400 underline font-bold cursor-pointer">neofetch</button>, <button onClick={() => runCommand('architecture')} className="text-cyan-400 underline font-bold cursor-pointer">architecture</button>, or <button onClick={() => runCommand('matrix')} className="text-emerald-300 underline font-bold cursor-pointer">matrix</button>.
+            Welcome! Type <button onClick={() => runCommand('help')} className="text-[#E11D48] underline font-bold cursor-pointer">help</button> to view {ALL_COMMAND_NAMES.length} commands &amp; aliases or try <button onClick={() => runCommand('neofetch')} className="text-emerald-400 underline font-bold cursor-pointer">neofetch</button>, <button onClick={() => runCommand('architecture')} className="text-cyan-400 underline font-bold cursor-pointer">architecture</button>, or <button onClick={() => runCommand('matrix')} className="text-emerald-300 underline font-bold cursor-pointer">matrix</button>.
           </div>
         </div>
       ),
@@ -241,7 +241,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
         outputNode = (
           <div className="space-y-4 text-xs font-mono">
             <div className="text-amber-400 font-bold border-b border-white/10 pb-1">
-              COMMAND CENTER DIRECTORY // 40+ INTERACTIVE TOOLS
+              COMMAND CENTER DIRECTORY // {ALL_COMMAND_NAMES.length} COMMANDS &amp; ALIASES
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -261,7 +261,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
               <div>
                 <div className="text-cyan-400 font-bold mb-1">PROJECTS &amp; ENGINEERING:</div>
                 <div className="space-y-0.5 text-white/80">
-                  <div><strong className="text-white cursor-pointer" onClick={() => runCommand('projects')}>projects</strong> — List 7 deployed systems</div>
+                  <div><strong className="text-white cursor-pointer" onClick={() => runCommand('projects')}>projects</strong> — List all {PROJECTS.length} portfolio projects</div>
                   <div><strong className="text-white cursor-pointer" onClick={() => runCommand('project loan')}>project &lt;name&gt;</strong> — Deep inspect project</div>
                   <div><strong className="text-white cursor-pointer" onClick={() => runCommand('featured')}>featured</strong> — Top 3 flagship builds</div>
                   <div><strong className="text-white cursor-pointer" onClick={() => runCommand('architecture')}>architecture</strong> — System architecture diagram</div>
@@ -337,19 +337,36 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
         outputNode = (
           <div className="space-y-3 text-xs">
             <div className="text-amber-400 font-bold uppercase tracking-wider">
-              VERIFIED INDUSTRY CERTIFICATIONS (3)
+              COURSES &amp; CERTIFICATION ({CERTIFICATIONS.length})
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {CERTIFICATIONS.map((cert) => (
-                <div key={cert.id} className="p-2.5 bg-white/5 border border-white/10 space-y-1">
-                  <div className="flex items-center justify-between text-[10px] text-white/50">
-                    <span className="text-[#E11D48] font-bold">{cert.issuer}</span>
-                    <span>{cert.issueDate}</span>
+                <div key={cert.id} className="p-2.5 bg-white/5 border border-white/10 space-y-1 flex flex-col justify-between">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-white/50">
+                      <span className="text-[#E11D48] font-bold">{cert.issuer}</span>
+                      <span className="text-cyan-300 uppercase">
+                        {cert.kind === 'certification' ? 'Certification' : 'Course Completion'}
+                      </span>
+                    </div>
+                    <div className="font-bold text-white text-xs">{cert.title}</div>
+                    <p className="text-[11px] text-white/70">{cert.description}</p>
                   </div>
-                  <div className="font-bold text-white text-xs">{cert.title}</div>
-                  <p className="text-[11px] text-white/70">{cert.description}</p>
-                  <div className="text-[10px] text-emerald-400 font-mono pt-1">
-                    [Code: {cert.badgeCode}]
+                  <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[10px]">
+                    <span className="text-white/50">
+                      {cert.kind === 'certification' ? 'Owner-reported' : 'Certificate of Completion'}
+                    </span>
+                    {cert.credentialUrl && (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-emerald-400 hover:underline font-mono inline-flex items-center gap-1"
+                      >
+                        <span>{cert.credentialUrlLabel || 'Visit issuer'}</span>
+                        <ArrowUpRight className="w-2.5 h-2.5" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                 </div>
               ))}
@@ -363,23 +380,21 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
         outputNode = (
           <div className="space-y-2 text-xs">
             <div className="text-cyan-400 font-bold uppercase tracking-wider">
-              ACADEMIC EDUCATION &amp; FOUNDATIONS
+              ACADEMIC EDUCATION &amp; TRANSCRIPT
             </div>
-            <div className="p-3 bg-white/5 border border-white/10 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-white text-sm">Computer Science &amp; Engineering</span>
-                <span className="text-cyan-300 font-mono">India</span>
-              </div>
-              <p className="text-white/80 leading-relaxed">
-                Rigorous grounding in Data Structures, Algorithms, Object-Oriented System Design, Database Systems (RDBMS &amp; Document Store), Machine Learning Foundations, and Deep Learning Architectures.
-              </p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {['Data Structures', 'Algorithms', 'Deep Learning', 'Computer Networks', 'Database Engineering'].map((item) => (
-                  <span key={item} className="px-2 py-0.5 bg-white/10 text-white/90 text-[10px]">
-                    {item}
-                  </span>
-                ))}
-              </div>
+            <div className="space-y-2">
+              {EDUCATION.map((entry) => (
+                <div key={entry.period} className="p-3 bg-white/5 border border-white/10 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-white text-xs sm:text-sm">{entry.qualification}</span>
+                    <span className="text-cyan-300 font-mono text-[11px]">{entry.period}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-white/75 text-[11px]">
+                    <span>{entry.institution}</span>
+                    <span className="text-emerald-400 font-bold">{entry.result}</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         );
@@ -494,7 +509,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
         outputNode = (
           <div className="space-y-2 text-xs">
             <div className="text-amber-400 font-bold flex items-center justify-between border-b border-white/10 pb-1">
-              <span>7 DEPLOYED PRODUCTION SYSTEMS:</span>
+              <span>ALL {PROJECTS.length} PORTFOLIO PROJECTS:</span>
               <span className="text-white/50 text-[10px]">Type 'project &lt;name&gt;' for details</span>
             </div>
             <div className="space-y-2">
@@ -515,7 +530,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
                       onClick={() => onSelectProject?.(p.id)}
                       className="px-2 py-0.5 bg-[#E11D48] text-white text-[10px] uppercase font-bold"
                     >
-                      Simulator
+                      {p.simulatorConfig?.hasSimulator ? 'Simulator' : 'Details'}
                     </button>
                   </div>
                 </div>
@@ -543,7 +558,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
         if (!found) {
           outputNode = (
             <div className="text-xs text-rose-400">
-              Project matching "{arg}" not found. Type <button onClick={() => runCommand('projects')} className="underline font-bold">projects</button> to view all 7 available systems.
+              Project matching "{arg}" not found. Type <button onClick={() => runCommand('projects')} className="underline font-bold">projects</button> to view all {PROJECTS.length} available systems.
             </div>
           );
         } else {
@@ -559,7 +574,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
                   className="px-2.5 py-1 bg-[#E11D48] text-white text-[10px] font-bold uppercase flex items-center gap-1"
                 >
                   <Play className="w-3 h-3 fill-current" />
-                  <span>Launch Simulator</span>
+                  <span>{found.simulatorConfig?.hasSimulator ? 'Launch Simulator' : 'Inspect Details'}</span>
                 </button>
               </div>
 
@@ -587,14 +602,16 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-white/10 flex items-center justify-between">
-                {extractGitHubRepoSlug(found.githubUrl) ? (
+              <div
+                className={`pt-2 border-t border-white/10 flex items-center ${
+                  extractGitHubRepoSlug(found.githubUrl) ? 'justify-between' : 'justify-end'
+                }`}
+              >
+                {extractGitHubRepoSlug(found.githubUrl) && (
                   <a href={found.githubUrl} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline flex items-center gap-1">
                     <span>GitHub Repository</span>
                     <ArrowUpRight className="w-3 h-3" />
                   </a>
-                ) : (
-                  <span className="text-white/50 text-[10px] uppercase">Source Code Unavailable</span>
                 )}
                 <button onClick={() => runCommand(`casestudy ${found.id}`)} className="text-[#E11D48] underline font-bold">
                   View Full Case Study &rarr;
@@ -623,7 +640,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
                 <p className="text-white/70 text-[11px]">{p.tagline}</p>
                 <div className="pt-1 flex items-center gap-2">
                   <button onClick={() => onSelectProject?.(p.id)} className="text-[#E11D48] underline font-bold text-[10px]">
-                    [Run Simulator]
+                    {p.simulatorConfig?.hasSimulator ? '[Run Simulator]' : '[Inspect Details]'}
                   </button>
                   {extractGitHubRepoSlug(p.githubUrl) ? (
                     <a href={p.githubUrl} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline text-[10px]">
@@ -672,7 +689,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           outputNode = (
             <div className="space-y-3 text-xs font-mono">
               <div className="text-cyan-400 font-bold uppercase flex items-center justify-between border-b border-white/10 pb-1">
-                <span>SYSTEM SCHEMATICS DIRECTORY (6 SYSTEMS)</span>
+                <span>SYSTEM SCHEMATICS DIRECTORY ({Object.keys(ARCHITECTURE_DATA).length} SYSTEMS)</span>
                 <span className="text-white/50 text-[10px]">Type 'architecture &lt;name&gt;'</span>
               </div>
               <p className="text-white/80">Select any system to inspect its component nodes and data pipelines:</p>
@@ -705,8 +722,8 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
               CASE STUDY: {targetProj.title.toUpperCase()}
             </div>
             <div>
-              <span className="text-[#E11D48] font-bold block mb-0.5">1. THE PROBLEM:</span>
-              <p className="text-white/80">Traditional black-box machine learning models achieve high accuracy but fail regulatory compliance due to inability to audit adverse decision factors.</p>
+              <span className="text-[#E11D48] font-bold block mb-0.5">1. SCOPE &amp; OVERVIEW:</span>
+              <p className="text-white/80">{targetProj.description}</p>
             </div>
             <div>
               <span className="text-cyan-400 font-bold block mb-0.5">2. TECHNICAL ARCHITECTURE:</span>
@@ -719,9 +736,15 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
               </ul>
             </div>
             <div className="pt-2 border-t border-white/10 flex justify-between">
-              <span className="text-white/50">Production Grade · Ready for Deployment</span>
+              <span className="text-white/50">
+                {targetProj.projectKind === 'academic'
+                  ? 'Academic Coursework · Experiment Prototype'
+                  : targetProj.projectKind === 'hackathon'
+                    ? 'Hackathon Prototype · 48h Solo Build'
+                    : 'Portfolio Project · Independent Build'}
+              </span>
               <button onClick={() => onSelectProject?.(targetProj.id)} className="text-[#E11D48] underline font-bold">
-                Test in Live Sandbox &rarr;
+                {targetProj.simulatorConfig?.hasSimulator ? 'Test in Live Sandbox →' : 'Inspect Project Details →'}
               </button>
             </div>
           </div>
@@ -733,7 +756,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
         outputNode = (
           <div className="space-y-2 text-xs">
             <div className="text-emerald-400 font-bold">GITHUB PROFILE // OPEN SOURCE CODEBASES:</div>
-            <p className="text-white/80">All repositories are documented, licensed, and equipped with test suites:</p>
+            <p className="text-white/80">GitHub profile linking {DEDICATED_PROJECT_REPO_COUNT} dedicated project repositories across {PROJECTS.length} portfolio projects (AI, full-stack web apps, and analytics):</p>
             <a
               href={PERSONAL_INFO.github}
               target="_blank"
@@ -822,10 +845,10 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           <div className="p-3 bg-white/5 border border-white/15 space-y-2 text-xs">
             <div className="text-emerald-400 font-bold uppercase">PRIMARY DAILY-DRIVER STACK:</div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-white/90">
-              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">Core AI</strong>Python, PyTorch, XGBoost, Scikit-learn</div>
-              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">GenAI &amp; NLP</strong>Llama 3.1, LangChain, FAISS, RoBERTa</div>
-              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">Frontend</strong>React 19, TypeScript, Tailwind CSS, Motion</div>
-              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">Backend</strong>FastAPI, Flask, Node.js, PostgreSQL</div>
+              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">Core AI &amp; BI</strong>Python, PyTorch, TensorFlow, Scikit-learn, XGBoost, Power BI</div>
+              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">GenAI &amp; NLP</strong>CrewAI, ChromaDB, BM25, Sentence Transformers, Groq, DistilRoBERTa, FLAN-T5</div>
+              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">Frontend</strong>React 19, Next.js 14, TanStack Router, TypeScript, Tailwind CSS</div>
+              <div className="p-2 bg-black/40 border border-white/10"><strong className="text-white block">Backend &amp; DB</strong>Supabase, MongoDB, Clerk Auth, Stripe, Flask, Node.js</div>
             </div>
           </div>
         );
@@ -838,10 +861,10 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
             <div className="text-[#E11D48] font-bold uppercase">MACHINE LEARNING &amp; COMPUTER VISION FOCUS:</div>
             <p className="text-white/80">Experience across both statistical ensembles and deep convolutional architectures:</p>
             <ul className="list-disc pl-4 space-y-1 text-white/80">
-              <li><strong>DenseNet-121 / CNNs:</strong> Satellite multi-spectral band anomaly detection and food calorie volume estimation.</li>
-              <li><strong>Gradient Boosting:</strong> High-precision credit underwriting using XGBoost with SMOTE-NC and TreeSHAP.</li>
-              <li><strong>Retrieval-Augmented Generation:</strong> Hybrid BM25 + dense vector embeddings using BGE-Large and Llama 3.1.</li>
-              <li><strong>Cognitive NLP:</strong> Emotion polarity and typing hesitation cadence tracking using fine-tuned RoBERTa.</li>
+              <li><strong>Deep Learning &amp; Computer Vision:</strong> Flask wildfire and smoke detection web app alongside CNN classification &amp; YOLOv8 object detection research, plus Food-101 image classification and calorie lookup.</li>
+              <li><strong>Classification &amp; Ensembles:</strong> Comparative loan approval experiments across 614 records evaluating ensemble, tree, KNN, and linear classifiers alongside XGBoost code.</li>
+              <li><strong>Retrieval-Augmented Generation:</strong> Hybrid ChromaDB + BM25 retrieval with Reciprocal Rank Fusion, optional cross-encoder reranking, and configurable Groq generation.</li>
+              <li><strong>Cognitive NLP:</strong> Emotion classification and keyword hesitation heuristics with pretrained DistilRoBERTa and structured FLAN-T5 generation.</li>
             </ul>
           </div>
         );
@@ -857,7 +880,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
               <li><strong>React 19 &amp; Vite:</strong> Component modularity, custom hooks, and high-framerate canvas integrations.</li>
               <li><strong>TypeScript 5.8:</strong> Strict type constraints, zero implicit anys, and clean shared interface contracts.</li>
               <li><strong>Tailwind CSS:</strong> Anti-slop design discipline, fluid responsive typography, and tactile paper styling.</li>
-              <li><strong>Authentication &amp; Payments:</strong> Multi-tenant Clerk Auth, role-based access, and Stripe webhook pipelines.</li>
+              <li><strong>Authentication, Realtime &amp; Payments:</strong> Clerk Auth, Supabase postgres_changes real-time updates, MongoDB bookings, and Stripe Checkout + webhook confirmation.</li>
             </ul>
           </div>
         );
@@ -885,10 +908,10 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           <div className="space-y-2 text-xs">
             <div className="text-purple-300 font-bold uppercase">TECHNICAL ROADMAP // 2026 HORIZON:</div>
             <ul className="list-disc pl-4 space-y-1 text-white/80">
-              <li>Deploying quantized local models via WebGPU &amp; ONNX Runtime in-browser</li>
-              <li>Parameter-efficient fine-tuning (PEFT/LoRA) on custom domain-specific datasets</li>
-              <li>Multi-agent orchestration systems with formal tool-calling contracts</li>
-              <li>Distributed vector indexing with Milvus / Qdrant clusters</li>
+              <li>Evaluation harnesses and structured guardrails for RAG &amp; agent workflows</li>
+              <li>Parameter-efficient fine-tuning (PEFT/LoRA) fundamentals and model benchmarking</li>
+              <li>Structured CrewAI agent workflows with formal tool-calling contracts</li>
+              <li>Advanced retrieval patterns (parent-document retrieval, query rewriting, reranking)</li>
             </ul>
           </div>
         );
@@ -1066,8 +1089,8 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           <div className="space-y-1 text-xs text-emerald-400 font-mono">
             <div>[+] Initiating harmless diagnostic probe...</div>
             <div>[+] Bypassing simulated security matrix... [OK]</div>
-            <div>[+] Decrypting neural layer weights (XGBoost + DenseNet)... [OK]</div>
-            <div>[+] Loading high-precision ROC-AUC curves... [94.2% verified]</div>
+            <div>[+] Decrypting neural layer weights (TensorFlow + Scikit-learn)... [OK]</div>
+            <div>[+] Inspecting model evaluation logs &amp; validation metrics... [OK]</div>
             <div className="text-white font-bold">[ACCESS GRANTED] System is running with 0 errors. Hello recruiter!</div>
           </div>
         );
@@ -1118,9 +1141,13 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
             </div>
             <div className="pt-1">
               <button
-                onClick={() => {
-                  navigator.clipboard.writeText(PERSONAL_INFO.email);
-                  runCommand('echo "Copied email to clipboard!"');
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(PERSONAL_INFO.email);
+                    runCommand('echo "Copied email to clipboard!"');
+                  } catch {
+                    runCommand(`echo "Copy unavailable — email: ${PERSONAL_INFO.email}"`);
+                  }
                 }}
                 className="px-2.5 py-1 bg-white/10 hover:bg-[#E11D48] text-white text-[11px] font-bold border border-white/20 transition-colors"
               >
@@ -1140,7 +1167,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
               Yogananth is actively available for <strong>Full-Time Software Engineer</strong>, <strong>Machine Learning Engineer</strong>, and <strong>AI Application Engineer</strong> roles in 2026.
             </p>
             <div className="p-2 bg-black/40 text-white/90 space-y-0.5">
-              <div>* <strong>Core Strengths:</strong> ML Models, Neural Classifiers, RAG Pipelines, React/Node/Flask</div>
+              <div>* <strong>Core Strengths:</strong> ML Classifiers, Computer Vision, RAG Pipelines, React / Next.js / Supabase / MongoDB</div>
               <div>* <strong>Start Date:</strong> Summer / Fall 2026</div>
               <div>* <strong>Location Preferences:</strong> India / Remote / Relocation Open</div>
             </div>
@@ -1157,10 +1184,10 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           <div className="p-3 bg-white/5 border border-white/15 space-y-2 text-xs">
             <div className="text-cyan-400 font-bold uppercase flex items-center justify-between">
               <span>CURRICULUM VITAE &amp; RESUME:</span>
-              <span className="text-emerald-400 font-mono text-[10px]">VERIFIED 2026</span>
+              <span className="text-emerald-400 font-mono text-[10px]">2026 DOSSIER</span>
             </div>
             <p className="text-white/80 leading-relaxed">
-              Official engineering dossier covering model benchmarks, published projects, education, verified certifications, and ATS-friendly export.
+              Engineering dossier covering all {PROJECTS.length} portfolio projects, education, courses &amp; certification, and ATS-friendly export.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {onOpenResume && (

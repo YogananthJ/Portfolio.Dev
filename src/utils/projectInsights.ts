@@ -65,6 +65,23 @@ export function extractGitHubRepoSlug(githubUrl: string): string | null {
 }
 
 /**
+ * Counts projects that link to a dedicated GitHub repository (`owner/repo`),
+ * excluding general profile URLs, missing links, or empty strings.
+ */
+export function countDedicatedGitHubRepos(
+  projects: readonly { githubUrl?: string }[]
+): number {
+  const uniqueSlugs = new Set<string>();
+  for (const proj of projects) {
+    const slug = proj.githubUrl ? extractGitHubRepoSlug(proj.githubUrl) : null;
+    if (slug) {
+      uniqueSlugs.add(slug.toLowerCase());
+    }
+  }
+  return uniqueSlugs.size;
+}
+
+/**
  * Attempts to find cached GitHub repo telemetry from GitHubActivitySection's localStorage cache
  * or from the session memory cache.
  */
@@ -137,7 +154,7 @@ export async function fetchGitHubRepoSummary(
     });
 
     if (!res.ok) {
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 403 || res.status === 429) {
         sessionRepoCache.set(key, null);
       }
       return null;
@@ -198,164 +215,74 @@ export function buildProjectInsights(
       break;
 
     case 'cognitive-ai':
-      documented.push(
-        {
-          id: 'api-latency',
-          label: 'API Response Time',
-          displayValue: '< 220 ms',
-          numericValue: 220,
-          unit: 'ms',
-          source: 'FastAPI Telemetry Spec',
-          accent: 'cyan',
-        },
-        {
-          id: 'cognitive-states',
-          label: 'Emotion Classes',
-          displayValue: '7 states',
-          numericValue: 7,
-          unit: 'states',
-          source: 'GoEmotions Pipeline',
-          accent: 'pink',
-        }
-      );
+      // Omit unverified latency and GoEmotions class-count claims; GitHub API repo stats still render when available.
       break;
 
     case 'pdf-rag':
-      documented.push(
-        {
-          id: 'retrieval-latency',
-          label: 'Retrieval Latency',
-          displayValue: '< 180 ms',
-          numericValue: 180,
-          unit: 'ms',
-          source: 'FAISS Top-5 Cosine',
-          accent: 'cyan',
-        },
-        {
-          id: 'embedding-dim',
-          label: 'Vector Dimensions',
-          displayValue: '1024 dim',
-          numericValue: 1024,
-          unit: 'dim',
-          source: 'BGE-Large-EN',
-          accent: 'pink',
-        }
-      );
+      // Omit unverified numerical latency/dimension claims; GitHub API repo stats still render when available.
       break;
 
     case 'resume-parser':
-      documented.push({
-        id: 'crew-agents',
-        label: 'Crew Agents',
-        displayValue: '3 agents',
-        numericValue: 3,
-        unit: 'agents',
-        source: 'CrewAI Spec',
-        accent: 'cyan',
-      });
+      documented.push(
+        {
+          id: 'crew-agents',
+          label: 'AI Agents',
+          displayValue: '01',
+          numericValue: 1,
+          unit: 'agent',
+          source: 'CrewAI Studio v1',
+          accent: 'cyan',
+        },
+        {
+          id: 'crew-tasks',
+          label: 'Sequential Workflow',
+          displayValue: '1 Task',
+          numericValue: 1,
+          unit: 'task',
+          source: 'Parse Resume',
+          accent: 'pink',
+        },
+        {
+          id: 'output-keys',
+          label: 'Expected Schema',
+          displayValue: '9 Output Fields',
+          numericValue: 9,
+          unit: 'fields',
+          source: 'Structured Output',
+          accent: 'cyan',
+        }
+      );
       break;
 
     case 'wildfire-detection':
-      documented.push(
-        {
-          id: 'test-recall',
-          label: 'Test Recall',
-          displayValue: '96.4%',
-          numericValue: 96.4,
-          unit: '%',
-          source: '80/20 Satellite Split',
-          accent: 'pink',
-          chartScaleGroup: 'percentage',
-        },
-        {
-          id: 'false-alarm',
-          label: 'False Alarm Rate',
-          displayValue: '2.1%',
-          numericValue: 2.1,
-          unit: '%',
-          source: 'Cloud-Edge Eval',
-          accent: 'cyan',
-          chartScaleGroup: 'percentage',
-        },
-        {
-          id: 'spectral-res',
-          label: 'Spatial Resolution',
-          displayValue: '30 m',
-          numericValue: 30,
-          unit: 'm',
-          source: 'SWIR + TIR Bands',
-          accent: 'cyan',
-        }
-      );
       break;
 
     case 'loan-approval':
-      documented.push(
-        {
-          id: 'xgb-recall',
-          label: 'XGBoost Recall',
-          displayValue: '94.2%',
-          numericValue: 94.2,
-          unit: '%',
-          source: '20% Test Holdout',
-          accent: 'pink',
-          chartScaleGroup: 'percentage',
-        },
-        {
-          id: 'logreg-recall',
-          label: 'LogReg Baseline',
-          displayValue: '81.8%',
-          numericValue: 81.8,
-          unit: '%',
-          source: 'Baseline Evaluation',
-          accent: 'cyan',
-          chartScaleGroup: 'percentage',
-        },
-        {
-          id: 'recall-gain',
-          label: 'Recall Gain',
-          displayValue: '+12.4%',
-          numericValue: 12.4,
-          unit: '%',
-          source: 'XGBoost vs LogReg',
-          accent: 'pink',
-          chartScaleGroup: 'percentage',
-        },
-        {
-          id: 'dataset-size',
-          label: 'Dataset Size',
-          displayValue: '4,269 records',
-          numericValue: 4269,
-          unit: 'records',
-          source: 'Loan Holdout Dataset',
-          accent: 'cyan',
-        }
-      );
       break;
 
     case 'food-calorie':
       documented.push(
         {
-          id: 'top1-accuracy',
-          label: 'Top-1 Accuracy',
-          displayValue: '89.6%',
-          numericValue: 89.6,
+          id: 'val-accuracy',
+          label: 'Val Accuracy (H5)',
+          displayValue: '78.02%',
+          numericValue: 78.02,
           unit: '%',
-          source: 'Food-101 Subset',
+          source: 'Loaded Checkpoint (Val)',
           accent: 'pink',
         },
         {
-          id: 'inference-speed',
-          label: 'Inference Time',
-          displayValue: '62 ms',
-          numericValue: 62,
-          unit: 'ms',
-          source: 'Local GPU Batch-1',
+          id: 'val-samples',
+          label: 'Validation Set',
+          displayValue: '10,100',
+          numericValue: 10100,
+          unit: 'images',
+          source: 'Food-101 Split (0.1)',
           accent: 'cyan',
         },
         {
           id: 'dish-classes',
-          label: 'Dish Classes',
+          label: 'Food Categories',
           displayValue: '101 classes',
           numericValue: 101,
           unit: 'classes',
@@ -366,38 +293,18 @@ export function buildProjectInsights(
       break;
 
     case 'event-platform':
-      documented.push({
-        id: 'lighthouse-score',
-        label: 'Lighthouse Score',
-        displayValue: '98 / 100',
-        numericValue: 98,
-        unit: 'pts',
-        source: 'Client Audit',
-        accent: 'cyan',
-      });
       break;
 
     case 'supply-chain':
-      documented.push(
-        {
-          id: 'delay-prediction',
-          label: 'Delay Prediction',
-          displayValue: '91.8%',
-          numericValue: 91.8,
-          unit: '%',
-          source: 'Shipping Benchmark',
-          accent: 'pink',
-        },
-        {
-          id: 'corridors-modeled',
-          label: 'Corridors Modeled',
-          displayValue: '120+ legs',
-          numericValue: 120,
-          unit: 'legs',
-          source: 'Freight Manifests',
-          accent: 'cyan',
-        }
-      );
+      documented.push({
+        id: 'report-pages',
+        label: 'Report Pages',
+        displayValue: '3 Pages',
+        numericValue: 3,
+        unit: 'pages',
+        source: 'Power BI Export',
+        accent: 'cyan',
+      });
       break;
 
     default:

@@ -235,21 +235,31 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
   };
 
   // Copy Email to Clipboard (stops card flip propagation)
-  const handleCopyEmail = (e: React.MouseEvent) => {
+  const handleCopyEmail = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText('mjyogananth@gmail.com');
-    setCopiedEmail(true);
-    showToast('Email copied: mjyogananth@gmail.com');
-    setTimeout(() => setCopiedEmail(false), 2200);
+    try {
+      await navigator.clipboard.writeText('mjyogananth@gmail.com');
+      setCopiedEmail(true);
+      showToast('Email copied: mjyogananth@gmail.com');
+      setTimeout(() => setCopiedEmail(false), 2200);
+    } catch {
+      setCopiedEmail(false);
+      showToast('Copy unavailable — mjyogananth@gmail.com');
+    }
   };
 
   // Copy Portfolio Link to Clipboard (stops card flip propagation)
-  const handleCopyPortfolioLink = (e?: React.MouseEvent) => {
+  const handleCopyPortfolioLink = async (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    navigator.clipboard.writeText('https://iam-mjyogananth.pages.dev');
-    setCopiedLink(true);
-    showToast('Portfolio link copied: https://iam-mjyogananth.pages.dev');
-    setTimeout(() => setCopiedLink(false), 2200);
+    try {
+      await navigator.clipboard.writeText('https://iam-mjyogananth.pages.dev');
+      setCopiedLink(true);
+      showToast('Portfolio link copied: https://iam-mjyogananth.pages.dev');
+      setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+      showToast('Copy unavailable — iam-mjyogananth.pages.dev');
+    }
   };
 
   // Share Link via Web Share API with clipboard fallback (stops card flip propagation)
@@ -295,7 +305,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
         'URL;TYPE=LINKEDIN:https://www.linkedin.com/in/yogananth-j-653400307/',
         'URL;TYPE=GITHUB:https://github.com/YogananthJ',
         'ADR;TYPE=WORK:;;Gobichettipalayam;Erode;Tamil Nadu;;India',
-        'NOTE:B.Tech in Artificial Intelligence and Machine Learning | Specializing in Multi-Agent Orchestration, Hybrid Vector RAG, and Modern Full-Stack Platforms.',
+        'NOTE:B.Tech in Artificial Intelligence and Machine Learning | Specializing in AI Agent Workflows, Hybrid Vector RAG, and Modern Full-Stack Platforms.',
         'REV:2026-11-04T05:40:00Z',
         'END:VCARD'
       ].join('\r\n');
@@ -1105,7 +1115,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                       <h2 className="font-display text-base sm:text-lg md:text-xl font-black text-white tracking-tight leading-tight truncate">
                         Yogananth J
                       </h2>
-                      <span title="Verified AI Engineer">
+                      <span title="AI Application Developer">
                         <CheckCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                       </span>
                     </div>

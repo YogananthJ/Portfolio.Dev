@@ -26,7 +26,7 @@ export const ExperienceSection: React.FC = () => {
             </h2>
           </div>
           <p className="max-w-md text-xs sm:text-sm text-[var(--text-muted)] font-medium font-mono leading-relaxed">
-            Academic computer science coursework, hackathon achievements (Top 60 Finalist at Vibeathon 6.0), verified industry certifications from Anthropic and MongoDB, and open-source systems.
+            Academic engineering education, hackathon achievements (Top 60 Finalist at Vibeathon 6.0), Anthropic course completions, MongoDB certification, and open-source builds.
           </p>
         </div>
 
@@ -79,34 +79,32 @@ export const ExperienceSection: React.FC = () => {
           </ol>
         </div>
 
-        {/* Verified Industry Certifications Showcase */}
+        {/* Courses & Certification Showcase */}
         <div className="mb-16">
           <div className="flex items-center gap-2 mb-4">
             <Award className="w-4 h-4 text-[var(--accent)]" />
             <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-[var(--text-main)]">
-              Official Industry Certifications
+              Courses &amp; Certification
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {CERTIFICATIONS.map((cert) => (
-              <motion.div
+              <div
                 key={cert.id}
-                initial={false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
-                whileHover={shouldReduceMotion ? undefined : { y: -3 }}
-                className="p-5 bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col justify-between hover:border-[var(--accent)] transition-all duration-150 rounded-xs relative group"
+                className="p-5 bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm flex flex-col justify-between rounded-xs relative"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-2.5">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
                     <span className="text-[10px] font-mono px-2 py-0.5 bg-[var(--accent)]/15 text-[var(--accent)] font-bold border border-[var(--accent)]/30">
                       {cert.issuer}
                     </span>
-                    <span className="text-xs font-mono text-[var(--text-muted)]">{cert.issueDate}</span>
+                    <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-wide">
+                      {cert.kind === 'certification' ? 'Certification' : 'Course Completion'}
+                    </span>
                   </div>
 
-                  <h4 className="text-base font-bold text-[var(--text-main)] mb-1.5 group-hover:text-[var(--accent)] transition-colors">
+                  <h4 className="text-base font-bold text-[var(--text-main)] mb-1.5">
                     {cert.title}
                   </h4>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-4">
@@ -126,15 +124,33 @@ export const ExperienceSection: React.FC = () => {
                     ))}
                   </div>
 
-                  <div className="pt-2.5 border-t border-[var(--border-color)] flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-[var(--text-muted)] text-[10px] font-bold">{cert.badgeCode}</span>
-                    <span className="text-emerald-500 font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Verified Credential
-                    </span>
-                  </div>
+                  {(cert.credentialId || cert.credentialUrl) && (
+                    <div className="pt-2.5 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                      {cert.credentialId ? (
+                        <span className="text-[var(--text-muted)] text-[10px] font-bold">
+                          ID: {cert.credentialId}
+                        </span>
+                      ) : (
+                        <span className="text-[var(--text-muted)] text-[10px]">
+                          {cert.kind === 'certification' ? 'Owner-reported' : 'Certificate of Completion'}
+                        </span>
+                      )}
+                      {cert.credentialUrl && (
+                        <a
+                          href={cert.credentialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${cert.credentialUrlLabel || 'Visit issuer'}: ${cert.issuer} (opens in a new tab)`}
+                          className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                        >
+                          <span>{cert.credentialUrlLabel || 'Visit issuer'}</span>
+                          <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>

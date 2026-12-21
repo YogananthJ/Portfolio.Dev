@@ -2,12 +2,20 @@ import React from 'react';
 import { Github, ArrowUpRight, ArrowRight, Lock } from 'lucide-react';
 import { ProjectItem } from '../types/portfolio';
 import { extractGitHubRepoSlug } from '../utils/projectInsights';
+import { useLayout } from '../context/LayoutContext';
+import { ProjectPreviewFrame } from './ProjectPreviewFrame';
 
 export interface ProjectCardProps {
   project: ProjectItem;
   onOpenModal: (project: ProjectItem) => void;
   index: number;
   variant?: 'standard' | 'wide';
+  layout?: 'grid' | 'bento' | 'list';
+}
+
+function isTelegramUrl(url?: string): boolean {
+  if (!url) return false;
+  return /^https?:\/\/(?:t\.me|telegram\.me)\//i.test(url.trim());
 }
 
 export const ProjectCard: React.FC<ProjectCardProps> = ({
@@ -15,122 +23,264 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   onOpenModal,
   index,
   variant = 'standard',
+  layout = 'grid',
 }) => {
+  const { density } = useLayout();
   const formattedIndex = String(index + 1).padStart(2, '0');
-  const isWide = variant === 'wide';
+  const isWide = variant === 'wide' && layout === 'bento';
+  const isList = layout === 'list';
   const hasRepoSlug = Boolean(extractGitHubRepoSlug(project.githubUrl));
+  const isTelegram = isTelegramUrl(project.demoUrl);
+  const demoLabel = isTelegram ? 'Telegram Bot' : 'Live Demo';
+  const demoAriaLabel = isTelegram
+    ? `Open Telegram bot for ${project.title}`
+    : `Open live demo for ${project.title}`;
 
-  return (
-    <article className="project-card-item group relative flex flex-col justify-between h-full bg-[var(--bg-card)] border border-[var(--border-color)] shadow-sm hover:border-[var(--accent)] hover:shadow-md focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/40 focus-within:shadow-md transition-[border-color,box-shadow,transform] duration-150 rounded-xs overflow-hidden">
-      {/* Accent bar at top */}
-      <div
-        className="h-0.5 w-full bg-[var(--border-color)] group-hover:bg-[var(--accent)] group-focus-within:bg-[var(--accent)] transition-colors duration-150"
-        aria-hidden="true"
-      />
+  const gridPadClass =
+    density === 'compact'
+      ? 'p-4 gap-3'
+      : density === 'spacious'
+        ? 'p-6 sm:p-7 gap-4'
+        : 'p-5 gap-3.5';
 
-      <div className="p-6 flex-1 flex flex-col justify-between">
-        <div>
-          {/* Uncluttered Metadata Line */}
-          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)] mb-3">
-            <span className="uppercase tracking-wider tabular-nums">
-              <span className="text-[var(--accent)] font-bold mr-2">{formattedIndex}</span>
-              <span>{project.categoryLabel}</span>
-              <span className="mx-1.5 opacity-50">·</span>
-              <span>{project.year}</span>
-            </span>
+  const listPadClass =
+    density === 'compact'
+      ? 'p-3.5 sm:p-4 gap-x-4 gap-y-2.5'
+      : density === 'spacious'
+        ? 'p-5 sm:p-6 gap-x-6 gap-y-4'
+        : 'p-4 sm:p-5 gap-x-5 gap-y-3';
 
-            {project.demoUrl && (
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                Live
+  const footerSpaceClass =
+    density === 'compact' ? 'pt-3' : density === 'spacious' ? 'pt-4' : 'pt-3.5';
+
+  const techLimit = isWide ? 6 : isList ? 5 : 4;
+  const visibleTags = project.tags.slice(0, techLimit);
+  const visibleTagsLine = visibleTags.join(' · ');
+  const remainingTagCount = Math.max(0, project.tags.length - visibleTags.length);
+
+  const hasDemo = Boolean(project.demoUrl);
+  const hasPrivateBadge = !hasRepoSlug && project.isPrivateRepo === true;
+  const isDetailsOnly = !hasDemo && !hasRepoSlug && !hasPrivateBadge;
+  const footerVariant = isDetailsOnly
+    ? 'details-only'
+    : hasDemo && (hasRepoSlug || hasPrivateBadge)
+      ? 'three-actions'
+      : hasDemo
+        ? 'details-and-demo'
+        : hasRepoSlug
+          ? 'details-and-source'
+          : 'details-and-private';
+
+  const renderMetadata = () => (
+    <div
+      data-card-meta="true"
+      className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[11px] @[340px]:text-xs font-mono uppercase tracking-normal @[340px]:tracking-wider text-[var(--text-muted)] tabular-nums leading-snug min-w-0 shrink-0"
+    >
+      <span className="text-[var(--accent-text)] font-bold mr-0.5 @[340px]:mr-1">{formattedIndex}</span>
+      <span>{project.categoryLabel}</span>
+      <span className="opacity-50" aria-hidden="true">
+        ·
+      </span>
+      <span>{project.year}</span>
+    </div>
+  );
+
+  const renderActions = () => (
+    <div
+      data-card-footer="true"
+      data-footer-variant={footerVariant}
+      className={`flex flex-wrap items-center ${
+        isDetailsOnly ? 'justify-center' : 'justify-between'
+      } gap-2 border-t border-[var(--border-color)] ${footerSpaceClass}`}
+    >
+      <button
+        type="button"
+        onClick={() => onOpenModal(project)}
+        aria-label={`View details for ${project.title}`}
+        className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--accent-solid)] text-[var(--text-main)] hover:text-white border-2 border-[var(--border-color)] font-mono text-[13px] font-bold transition-colors duration-150 motion-reduce:transition-none active:scale-[0.98] motion-reduce:active:scale-100 rounded-xs cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+          isDetailsOnly ? 'w-full' : 'shrink-0'
+        }`}
+      >
+        <span>Details</span>
+        <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      </button>
+
+      {!isDetailsOnly && (
+        <div className="flex flex-wrap items-center gap-2">
+          {project.demoUrl && (
+            <a
+              href={project.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-project-id={project.id}
+              data-link-role="project_demo"
+              aria-label={demoAriaLabel}
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white border-2 border-[var(--border-color)] font-mono text-[13px] font-bold transition-colors duration-150 motion-reduce:transition-none active:scale-[0.98] motion-reduce:active:scale-100 rounded-xs whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              <span>{demoLabel}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </a>
+          )}
+
+          {hasRepoSlug ? (
+            <a
+              href={project.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-project-id={project.id}
+              data-link-role="project_repo"
+              aria-label={`View source code for ${project.title} on GitHub`}
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 bg-[var(--bg-surface)] border-2 border-[var(--border-color)] text-[var(--text-main)] hover:border-[var(--accent-solid)] hover:text-[var(--accent-text)] font-mono text-[13px] font-bold transition-colors duration-150 motion-reduce:transition-none active:scale-[0.98] motion-reduce:active:scale-100 rounded-xs whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              <Github className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Source</span>
+            </a>
+          ) : (
+            hasPrivateBadge && (
+              <span
+                data-private-repo-badge="true"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-2.5 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-muted)] text-xs font-mono rounded-xs shrink-0"
+              >
+                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Private Repository</span>
               </span>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const cardShellClass =
+    '@container project-card-item group flex flex-col h-full bg-[var(--bg-card)] border-2 border-[var(--border-color)] shadow-[4px_4px_0px_0px_var(--border-color)] rounded-xs transition-[border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:shadow-[6px_6px_0px_0px_var(--accent)] motion-safe:hover:-translate-x-[1px] motion-safe:hover:-translate-y-[1px] motion-reduce:transition-none focus-within:border-[var(--accent)]';
+
+  if (isList) {
+    return (
+      <article
+        data-project-card={project.id}
+        data-layout-mode="list"
+        className={cardShellClass}
+      >
+        <div
+          className={`grid grid-cols-1 @[560px]:grid-cols-[12rem_minmax(0,1fr)] @[760px]:grid-cols-[13.5rem_minmax(0,1fr)] items-start ${listPadClass}`}
+        >
+          <div className="min-w-0 @[560px]:col-start-2 @[560px]:row-start-1">
+            {renderMetadata()}
+          </div>
+
+          <div className="w-full @[560px]:col-start-1 @[560px]:row-start-1 @[560px]:row-span-3">
+            <ProjectPreviewFrame
+              project={project}
+              index={index}
+              mode="thumbnail"
+            />
+          </div>
+
+          <div className="min-w-0 @[560px]:col-start-2 @[560px]:row-start-2 space-y-2">
+            <h3 className="text-lg sm:text-xl font-bold text-[var(--text-main)] leading-snug">
+              <button
+                type="button"
+                onClick={() => onOpenModal(project)}
+                aria-label={`View details for ${project.title}`}
+                className="text-left text-[var(--text-main)] group-hover:text-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-150 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-xs whitespace-normal break-words"
+              >
+                {project.title}
+              </button>
+            </h3>
+
+            <p className="text-sm @[520px]:text-[15px] text-[var(--text-muted)] leading-relaxed">
+              {project.tagline}
+            </p>
+
+            {visibleTagsLine && (
+              <p
+                data-card-tags="true"
+                className="text-xs @[440px]:text-[13px] font-mono text-[var(--text-muted)] leading-relaxed break-words"
+              >
+                <span>{visibleTagsLine}</span>
+                {remainingTagCount > 0 && (
+                  <span
+                    data-extra-tags={remainingTagCount}
+                    className="inline-block ml-1.5 font-semibold text-[var(--text-main)] whitespace-nowrap"
+                  >
+                    +{remainingTagCount} more
+                  </span>
+                )}
+              </p>
             )}
           </div>
 
-          {/* Title (stretched button opens full details modal) */}
-          <h3
-            className={`font-bold text-[var(--text-main)] group-hover:text-[var(--accent)] group-focus-within:text-[var(--accent)] transition-colors duration-150 leading-snug ${
-              isWide ? 'text-xl sm:text-2xl' : 'text-lg'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => onOpenModal(project)}
-              className="text-left cursor-pointer focus-visible:outline-none focus-visible:underline"
-            >
-              <span className="absolute inset-0 z-0" aria-hidden="true" />
-              {project.title}
-            </button>
-          </h3>
-
-          {/* Concise Tagline */}
-          <p
-            className={`text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed mt-2 ${
-              isWide ? 'line-clamp-2 max-w-2xl' : 'line-clamp-2'
-            }`}
-          >
-            {project.tagline}
-          </p>
-        </div>
-
-        {/* Bottom Stack & Actions */}
-        <div className="mt-6 pt-4 border-t border-[var(--border-color)]">
-          <p className="text-[11px] font-mono text-[var(--text-muted)] truncate mb-4">
-            {project.tags.slice(0, isWide ? 4 : 3).join(' · ')}
-          </p>
-
-          <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-xs">
-            <button
-              type="button"
-              onClick={() => onOpenModal(project)}
-              className="inline-flex items-center gap-1.5 font-bold text-[var(--text-main)] group-hover:text-[var(--accent)] transition-[color,transform] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap"
-            >
-              <span>Details</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-            </button>
-
-            <div className="flex items-center gap-2">
-              {project.demoUrl && (
-                <a
-                  href={project.demoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-project-id={project.id}
-                  data-link-role="project_demo"
-                  aria-label={`Open live demo for ${project.title}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] font-bold transition-[background-color,transform] duration-150 active:scale-[0.97] text-[11px] rounded-xs whitespace-nowrap shrink-0"
-                >
-                  <span>Live Demo</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
-              )}
-
-              {hasRepoSlug ? (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-project-id={project.id}
-                  data-link-role="project_repo"
-                  aria-label={`View GitHub repository for ${project.title}`}
-                  title="View source on GitHub"
-                  className="inline-flex items-center justify-center p-1.5 bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-[border-color,color,transform] duration-150 active:scale-[0.97] rounded-xs shrink-0"
-                >
-                  <Github className="w-3.5 h-3.5" />
-                </a>
-              ) : (
-                <span
-                  title="Project-specific source repository link unavailable — open Details for case study"
-                  className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-muted)] text-[10px] font-mono rounded-xs shrink-0"
-                >
-                  <Lock className="w-3 h-3" aria-hidden="true" />
-                  <span>Source Unavailable</span>
-                </span>
-              )}
-            </div>
+          <div className="min-w-0 @[560px]:col-start-2 @[560px]:row-start-3 mt-1">
+            {renderActions()}
           </div>
         </div>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      data-project-card={project.id}
+      data-layout-mode={layout}
+      className={cardShellClass}
+    >
+      <div className={`flex-1 flex flex-col ${gridPadClass}`}>
+        {renderMetadata()}
+
+        <ProjectPreviewFrame
+          project={project}
+          index={index}
+          mode="frame"
+          wide={isWide}
+        />
+
+        <div className="flex-1 flex flex-col justify-between gap-3">
+          <div>
+            <h3
+              className={`font-bold text-[var(--text-main)] leading-snug ${
+                isWide ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onOpenModal(project)}
+                aria-label={`View details for ${project.title}`}
+                className="text-left text-[var(--text-main)] group-hover:text-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-150 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-xs whitespace-normal break-words"
+              >
+                {project.title}
+              </button>
+            </h3>
+
+            <p
+              className={`text-sm @[520px]:text-[15px] text-[var(--text-muted)] leading-relaxed mt-1.5 ${
+                isWide ? 'max-w-2xl' : ''
+              }`}
+            >
+              {project.tagline}
+            </p>
+          </div>
+
+          {visibleTagsLine && (
+            <p
+              data-card-tags="true"
+              className="text-xs @[440px]:text-[13px] font-mono text-[var(--text-muted)] leading-relaxed break-words"
+            >
+              <span>{visibleTagsLine}</span>
+              {remainingTagCount > 0 && (
+                <span
+                  data-extra-tags={remainingTagCount}
+                  className="inline-block ml-1.5 font-semibold text-[var(--text-main)] whitespace-nowrap"
+                >
+                  +{remainingTagCount} more
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+
+        <div className="mt-auto">{renderActions()}</div>
       </div>
     </article>
   );
 };
+

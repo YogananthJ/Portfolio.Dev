@@ -14,14 +14,22 @@ import {
 import { useLayout } from '../context/LayoutContext';
 import { soundFX } from '../utils/soundEffects';
 import { PreferencesPanelContent } from './LayoutController';
+import { ControlPlacement } from '../hooks/useControlPlacement';
+import { BackToTop } from './common/BackToTop';
+import { QuickActionsMenu } from './common/QuickActionsMenu';
 
 interface HeaderProps {
   onOpenTerminal: () => void;
   onOpenResume?: () => void;
   onNavigateSection: (sectionId: string) => void;
+  onNavigateTop?: () => void;
   activeSection: string;
   onMobileMenuChange?: (open: boolean) => void;
   onOpenQuickActions?: () => void;
+  controlPlacement?: ControlPlacement;
+  hideUtilityControls?: boolean;
+  quickActionsOpenSignal?: boolean;
+  onQuickActionsSignalHandled?: () => void;
 }
 
 const NAV_LINKS = [
@@ -38,6 +46,7 @@ interface HeaderTooltipProps {
   label: string;
   align?: 'left' | 'center' | 'right';
   visible?: boolean;
+  className?: string;
   children: React.ReactNode;
 }
 
@@ -46,6 +55,7 @@ const HeaderTooltipWrapper: React.FC<HeaderTooltipProps> = ({
   label,
   align = 'center',
   visible = true,
+  className = 'inline-flex',
   children,
 }) => {
   const alignClass =
@@ -56,7 +66,7 @@ const HeaderTooltipWrapper: React.FC<HeaderTooltipProps> = ({
         : 'left-1/2 -translate-x-1/2';
 
   return (
-    <div className="relative inline-flex group/tip">
+    <div className={`relative group/tip ${className}`}>
       {children}
       {visible && (
         <span
@@ -75,12 +85,19 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenTerminal,
   onOpenResume,
   onNavigateSection,
+  onNavigateTop,
   activeSection,
   onMobileMenuChange,
   onOpenQuickActions,
+  controlPlacement = 'header-docked',
+  hideUtilityControls = false,
+  quickActionsOpenSignal = false,
+  onQuickActionsSignalHandled,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [forceCloseQuickActions, setForceCloseQuickActions] = useState(0);
   const [tooltipSuppressed, setTooltipSuppressed] = useState(false);
 
   const {
@@ -131,10 +148,11 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [onMobileMenuChange]);
 
-  // Close desktop preferences popover if sidebar opens
+  // Close desktop popovers if sidebar opens
   useEffect(() => {
     if (sidebarOpen) {
       setPrefsOpen(false);
+      setForceCloseQuickActions((c) => c + 1);
     }
   }, [sidebarOpen]);
 
@@ -310,13 +328,14 @@ export const Header: React.FC<HeaderProps> = ({
         ref={headerRef}
         className="sticky top-0 z-40 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[var(--border-color)] transition-colors motion-reduce:transition-none w-full"
       >
-      <div className="relative max-w-[1720px] w-full mx-auto px-2.5 min-[360px]:px-3 sm:px-6 lg:px-8 xl:px-10 h-14 sm:h-16 flex items-center justify-between gap-1.5 min-[360px]:gap-2 sm:gap-4 lg:gap-6">
+      <div className="relative max-w-[1720px] w-full mx-auto px-2.5 min-[360px]:px-3 sm:px-6 lg:px-8 xl:px-10 h-14 sm:h-16 flex items-center justify-between gap-1.5 min-[360px]:gap-2 sm:gap-4 lg:gap-3 xl:gap-6">
         {/* Zone 1: Left — Project Directory Toggle & Brand Wordmark */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
           <HeaderTooltipWrapper
             id="tooltip-directory-toggle"
             label="Project Directory"
             align="left"
+            className="hidden sm:inline-flex"
             visible={!tooltipSuppressed && !sidebarOpen}
           >
             <button
@@ -327,7 +346,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               aria-expanded={sidebarOpen}
               aria-describedby={!tooltipSuppressed && !sidebarOpen ? 'tooltip-directory-toggle' : undefined}
-              className={`hidden sm:inline-flex h-9 w-9 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
+              className={`inline-flex h-9 w-9 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
                 sidebarOpen
                   ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
@@ -355,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Center — Single Clean 6-Item Desktop Navigation (>= 1024px) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-3.5 xl:gap-5 2xl:gap-6 text-xs xl:text-[13px] font-semibold text-[var(--text-muted)] font-mono"
+          className="hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-6 text-xs xl:text-[13px] font-semibold text-[var(--text-muted)] font-mono"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id && layoutMode === 'standard';
@@ -383,14 +402,76 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Right — Focused 4-Item Desktop Hierarchy (Theme, Terminal, Preferences, Resume CTA) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Zone 3: Right — Focused Hierarchy + Adaptive Docked Utilities */}
+        <div className="flex items-center gap-1 min-[360px]:gap-1.5 xl:gap-2 shrink-0">
+          {/* Adaptive Back to Top (Header-docked on 640px-1839px & Mobile <640px when scrolled) */}
+          {(controlPlacement === 'header-docked' || controlPlacement === 'mobile-integrated') && (
+            <BackToTop
+              variant="header"
+              hidden={hideUtilityControls || mobileMenuOpen}
+              onNavigateTop={onNavigateTop}
+              ariaDescribedBy={
+                !tooltipSuppressed && !prefsOpen && !quickActionsOpen
+                  ? 'tooltip-back-to-top'
+                  : undefined
+              }
+              onPointerLeave={() => setTooltipSuppressed(false)}
+              onButtonBlur={() => setTooltipSuppressed(false)}
+              wrapButton={(btn) => (
+                <HeaderTooltipWrapper
+                  id="tooltip-back-to-top"
+                  label="Back to top"
+                  align="center"
+                  visible={!tooltipSuppressed && !prefsOpen && !quickActionsOpen}
+                >
+                  {btn}
+                </HeaderTooltipWrapper>
+              )}
+            />
+          )}
+
+          {/* Adaptive Quick Actions Trigger (Header-docked on 640px-1839px) */}
+          {controlPlacement === 'header-docked' && (
+            <QuickActionsMenu
+              variant="header"
+              hidden={hideUtilityControls || mobileMenuOpen}
+              onOpenTerminal={onOpenTerminal}
+              onNavigateSection={onNavigateSection}
+              openSignal={quickActionsOpenSignal}
+              onOpenSignalHandled={onQuickActionsSignalHandled}
+              forceCloseSignal={forceCloseQuickActions}
+              onOpenChange={(open) => {
+                setQuickActionsOpen(open);
+                if (open) {
+                  setPrefsOpen(false);
+                }
+              }}
+              ariaDescribedBy={
+                !tooltipSuppressed && !prefsOpen && !quickActionsOpen
+                  ? 'tooltip-quick-actions'
+                  : undefined
+              }
+              onPointerLeave={() => setTooltipSuppressed(false)}
+              onButtonBlur={() => setTooltipSuppressed(false)}
+              wrapButton={(btn) => (
+                <HeaderTooltipWrapper
+                  id="tooltip-quick-actions"
+                  label="Quick Actions"
+                  align="center"
+                  visible={!tooltipSuppressed && !prefsOpen && !quickActionsOpen}
+                >
+                  {btn}
+                </HeaderTooltipWrapper>
+              )}
+            />
+          )}
+
           {/* 1. Theme Toggle (All Viewports) */}
           <HeaderTooltipWrapper
             id="tooltip-theme-toggle"
             label={isDark ? 'Light Mode' : 'Dark Mode'}
             align="center"
-            visible={!tooltipSuppressed && !prefsOpen}
+            visible={!tooltipSuppressed && !prefsOpen && !quickActionsOpen}
           >
             <button
               id="header-theme-toggle"
@@ -403,9 +484,13 @@ export const Header: React.FC<HeaderProps> = ({
               onBlur={() => setTooltipSuppressed(false)}
               type="button"
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-describedby={!tooltipSuppressed && !prefsOpen ? 'tooltip-theme-toggle' : undefined}
+              aria-describedby={
+                !tooltipSuppressed && !prefsOpen && !quickActionsOpen
+                  ? 'tooltip-theme-toggle'
+                  : undefined
+              }
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex h-9 w-9 min-[360px]:h-10 min-[360px]:w-10 sm:h-9 sm:w-9 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--accent)] transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
+              className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--accent)] transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
             >
               {isDark ? (
                 <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
@@ -420,7 +505,8 @@ export const Header: React.FC<HeaderProps> = ({
             id="tooltip-terminal-toggle"
             label="Terminal (⌘K)"
             align="center"
-            visible={!tooltipSuppressed && !prefsOpen}
+            className="hidden sm:inline-flex"
+            visible={!tooltipSuppressed && !prefsOpen && !quickActionsOpen}
           >
             <button
               id="header-terminal-toggle"
@@ -429,9 +515,13 @@ export const Header: React.FC<HeaderProps> = ({
               onBlur={() => setTooltipSuppressed(false)}
               type="button"
               aria-label="Open Developer Terminal Console (Cmd+K)"
-              aria-describedby={!tooltipSuppressed && !prefsOpen ? 'tooltip-terminal-toggle' : undefined}
+              aria-describedby={
+                !tooltipSuppressed && !prefsOpen && !quickActionsOpen
+                  ? 'tooltip-terminal-toggle'
+                  : undefined
+              }
               title="Open Developer Terminal Console (Cmd+K)"
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--accent)] transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
+              className="inline-flex h-9 w-9 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--accent)] transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
             >
               <Terminal className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
             </button>
@@ -442,7 +532,8 @@ export const Header: React.FC<HeaderProps> = ({
             id="tooltip-preferences-toggle"
             label="Preferences"
             align="right"
-            visible={!tooltipSuppressed && !prefsOpen}
+            className="hidden sm:inline-flex"
+            visible={!tooltipSuppressed && !prefsOpen && !quickActionsOpen}
           >
             <button
               ref={prefsBtnRef}
@@ -451,6 +542,7 @@ export const Header: React.FC<HeaderProps> = ({
                 soundFX.playClick();
                 setTooltipSuppressed(false);
                 setMobileMenuOpen(false);
+                setForceCloseQuickActions((c) => c + 1);
                 setPrefsOpen((prev) => !prev);
               }}
               onMouseLeave={() => setTooltipSuppressed(false)}
@@ -459,9 +551,13 @@ export const Header: React.FC<HeaderProps> = ({
               aria-expanded={prefsOpen}
               aria-controls="preferences-control-panel"
               aria-label="Open preferences"
-              aria-describedby={!tooltipSuppressed && !prefsOpen ? 'tooltip-preferences-toggle' : undefined}
+              aria-describedby={
+                !tooltipSuppressed && !prefsOpen && !quickActionsOpen
+                  ? 'tooltip-preferences-toggle'
+                  : undefined
+              }
               title="Open preferences"
-              className={`hidden sm:inline-flex h-9 w-9 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
+              className={`inline-flex h-9 w-9 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
                 prefsOpen
                   ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
@@ -479,7 +575,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               aria-label="View & Download Official Engineering Resume"
               title="View & Download Official Engineering Resume"
-              className="inline-flex h-9 min-[360px]:h-10 sm:h-9 px-2 min-[360px]:px-2.5 sm:px-3.5 items-center justify-center gap-1.5 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-[var(--accent)] text-white border-2 border-[var(--border-color)] shadow-[2px_2px_0px_0px_var(--border-color)] hover:opacity-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 cursor-pointer shrink-0"
+              className="inline-flex h-8 min-[360px]:h-9 px-2 min-[360px]:px-2.5 sm:px-3.5 items-center justify-center gap-1 min-[360px]:gap-1.5 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-[var(--accent)] text-white border-2 border-[var(--border-color)] shadow-[2px_2px_0px_0px_var(--border-color)] hover:opacity-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 cursor-pointer shrink-0"
             >
               <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Resume</span>
@@ -493,6 +589,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => {
               soundFX.playClick();
               setPrefsOpen(false);
+              setForceCloseQuickActions((c) => c + 1);
               setMobileMenuOpen((prev) => !prev);
             }}
             type="button"
@@ -500,7 +597,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-controls="mobile-nav-drawer"
             aria-haspopup="dialog"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={`flex lg:hidden h-9 w-9 min-[360px]:h-10 min-[360px]:w-10 sm:h-11 sm:w-11 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
+            className={`flex lg:hidden h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 sm:h-11 sm:w-11 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
               mobileMenuOpen
                 ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
                 : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'

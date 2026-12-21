@@ -12,7 +12,7 @@ import {
   Check,
   Trophy,
 } from 'lucide-react';
-import { PERSONAL_INFO } from '../data/portfolioData';
+import { PERSONAL_INFO, ANTHROPIC_COURSE_COUNT } from '../data/portfolioData';
 import { DigitalVisitingCard } from './DigitalVisitingCard';
 import { ParticleNetworkCanvas } from './common/ParticleNetworkCanvas';
 import { soundFX } from '../utils/soundEffects';
@@ -71,10 +71,14 @@ export const Hero: React.FC<HeroProps> = ({
 }) => {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(PERSONAL_INFO.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2400);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PERSONAL_INFO.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2400);
+    } catch {
+      setCopiedEmail(false);
+    }
   };
 
   const handleExploreProjectsClick = () => {
@@ -150,21 +154,23 @@ export const Hero: React.FC<HeroProps> = ({
                 I build intelligent applications with AI agents, language models and computer vision.
               </p>
 
-              {/* Level 05 — Verified Credentials Row */}
+              {/* Level 05 — Achievements & Credentials Row */}
               <ul
-                aria-label="Verified credentials"
+                aria-label="Credentials and achievements"
                 className="mt-4 @[640px]:mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs @[640px]:text-[13px] font-mono font-semibold text-[var(--text-muted)] select-text"
               >
                 <li className="inline-flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
                   <span className="text-[var(--text-main)]">Vibeathon 6.0 Top 60 Finalist</span>
                 </li>
-                <li className="text-[var(--accent)] font-bold hidden @[480px]:inline" aria-hidden="true">
+                <li className="text-[var(--accent)] font-bold hidden @[580px]:inline" aria-hidden="true">
                   ·
                 </li>
                 <li className="inline-flex items-center gap-1.5">
                   <BadgeCheck className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
-                  <span className="text-[var(--text-main)]">Certified Claude Developer</span>
+                  <span className="text-[var(--text-main)]">
+                    {ANTHROPIC_COURSE_COUNT} Anthropic {ANTHROPIC_COURSE_COUNT === 1 ? 'course' : 'courses'} completed
+                  </span>
                 </li>
               </ul>
 

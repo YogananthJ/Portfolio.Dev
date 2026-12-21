@@ -21,17 +21,17 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ onSelectProjectTag
     {
       domain: 'AI & Machine Learning',
       connectsWith: 'Automation & Agent Orchestration',
-      description: 'Foundational ML heuristics & LLM prompts orchestrating multi-agent systems.',
+      description: 'Foundational ML heuristics, structured prompting, and CrewAI agent workflows.',
     },
     {
       domain: 'Full-Stack Web Systems',
       connectsWith: 'AI Model Inference',
-      description: 'React 19 & TypeScript UIs wired to Python/FastAPI model backends.',
+      description: 'React 19 & TypeScript UIs wired to Python/Flask & REST API model backends.',
     },
     {
       domain: 'Vector Databases & RAG',
       connectsWith: 'Document Knowledge Retrieval',
-      description: 'FAISS + Dense Embeddings retrieving top-k chunks with page-level source citations.',
+      description: 'ChromaDB & BM25 hybrid retrieval with Reciprocal Rank Fusion and page-level citations.',
     },
   ];
 
@@ -158,7 +158,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ onSelectProjectTag
                   {activeCategory.category}
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
-                  {activeCategory.skills.length} verified technologies &amp; frameworks
+                  {activeCategory.skills.length} technologies &amp; frameworks
                 </p>
               </div>
 
@@ -215,7 +215,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ onSelectProjectTag
                         {/* Associated Projects and Usage Context */}
                         {skill.usedIn.length > 0 && (
                           <div className="pt-2 border-t border-[var(--border-color)]/60 text-[10px] text-[var(--text-muted)]">
-                            <span className="text-[9px] uppercase tracking-wider block text-white/50 mb-0.5">
+                            <span className="text-[9px] uppercase tracking-wider block text-[var(--text-muted)] font-semibold mb-0.5">
                               Demonstrated In:
                             </span>
                             <span className="text-[var(--accent)] font-semibold truncate block">

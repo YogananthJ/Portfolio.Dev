@@ -18,7 +18,7 @@ import {
   Terminal,
   HelpCircle
 } from 'lucide-react';
-import { PERSONAL_INFO, PROJECTS, CERTIFICATIONS } from '../data/portfolioData';
+import { PERSONAL_INFO, PROJECTS, CERTIFICATIONS, DEDICATED_PROJECT_REPO_COUNT } from '../data/portfolioData';
 
 export interface WhyHireCardProps {
   initialTab?: 'why-me' | 'fresher' | 'proof' | 'roadmap';
@@ -36,10 +36,14 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
   const [activeTab, setActiveTab] = useState<'why-me' | 'fresher' | 'proof' | 'roadmap'>(initialTab);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(PERSONAL_INFO.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PERSONAL_INFO.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setCopiedEmail(false);
+    }
   };
 
   const isFresherQuery = queryPrompt.toLowerCase().includes('fresher');
@@ -112,7 +116,7 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>3. Proof-of-Work (10 Builds)</span>
+          <span>3. Proof-of-Work ({PROJECTS.length} Builds)</span>
         </button>
 
         <button
@@ -148,15 +152,15 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
                 <span>Competitive 48h Hackathon Finalist</span>
               </div>
               <p className="text-white/80 text-[11px] leading-relaxed">
-                Placed as a <strong>Top 60 Finalist at Vibeathon 6.0</strong> (out of 1,500+ participants nationwide). 
-                Engineered the <em>Restaurant Nerve Center</em> solo in 48 hours, fully verified with headless Playwright end-to-end automated test suites.
+                Placed as a <strong>Top 60 Solo Finalist at Vibeathon 6.0</strong>. 
+                Built the <em>Restaurant Nerve Center</em> solo in 48 hours using React, TypeScript, TanStack Router, and Supabase real-time updates across QR ordering, Kitchen Display queues, billing, and staff-approved AI recommendations.
               </p>
               <div className="pt-1">
                 <button
                   onClick={() => onRunCommand('project vibeathon-restaurant')}
                   className="text-amber-400 hover:underline text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>[Inspect Vibeathon System Architecture] &rarr;</span>
+                  <span>[Inspect Restaurant Nerve Center] &rarr;</span>
                 </button>
               </div>
             </div>
@@ -167,14 +171,14 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
                 <span className="w-5 h-5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center text-[10px]">
                   02
                 </span>
-                <span>Live Deployments Operating 24/7</span>
+                <span>Publicly Accessible Builds</span>
               </div>
               <p className="text-white/80 text-[11px] leading-relaxed">
-                Not localhost toys. Publicly deployed applications:
+                Publicly testable projects beyond local scripts:
                 <br />
-                • <strong>Streamlit Cloud:</strong> Cognitive-Aware AI (RoBERTa + keystroke hesitation pacing).
+                • <strong>Streamlit App:</strong> Cognitive-Aware AI (DistilRoBERTa + keyword hesitation + FLAN-T5).
                 <br />
-                • <strong>Telegram Bot:</strong> @CareerPilotAgent2026_bot (AI Agent with PyPDF &amp; Gemini Flash).
+                • <strong>Telegram &amp; Discord:</strong> @CareerPilotAgent2026_bot (Caspian SDK + CrewAI REST API).
               </p>
               <div className="pt-1 flex gap-2">
                 <a
@@ -205,18 +209,18 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
                 <span className="w-5 h-5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 flex items-center justify-center text-[10px]">
                   03
                 </span>
-                <span>Verified Anthropic &amp; MongoDB Credentials</span>
+                <span>Anthropic Courses &amp; MongoDB Credential</span>
               </div>
               <p className="text-white/80 text-[11px] leading-relaxed">
-                Formally certified in <strong>Anthropic Claude 101</strong>, <strong>Anthropic Claude Code 101</strong>, and <strong>MongoDB Associate Developer</strong>. 
-                Applies agentic CLI tool-calling, chain-of-thought prompt engineering, and aggregation pipeline indexing.
+                Completed <strong>Anthropic Claude 101</strong> and <strong>Claude Code 101</strong> courses alongside the owner-reported <strong>MongoDB Associate Developer</strong> certification. 
+                Applies agentic CLI tool-calling, structured prompt engineering, and aggregation pipeline indexing.
               </p>
               <div className="pt-1">
                 <button
                   onClick={() => onRunCommand('certifications')}
                   className="text-cyan-400 hover:underline text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>[View Verified Credentials &amp; Badge Codes] &rarr;</span>
+                  <span>[View Courses &amp; Certification] &rarr;</span>
                 </button>
               </div>
             </div>
@@ -230,14 +234,14 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
                 <span>Real Applied ML Math &amp; Explainability</span>
               </div>
               <p className="text-white/80 text-[11px] leading-relaxed">
-                Understands loss curves, confusion matrices, and regulatory auditing. Trained XGBoost models with SMOTE-NC and TreeSHAP waterfall attribution, plus PyTorch DenseNet-121 on NASA Landsat satellite imagery.
+                Understands loss curves, confusion matrices, and evaluation methodology caveats. Built comparative loan classification experiments across 614 records (Scikit-learn, ensembles, XGBoost), Food-101 Keras CNN evaluation, and YOLOv8 wildfire research.
               </p>
               <div className="pt-1">
                 <button
                   onClick={() => onRunCommand('project loan-approval')}
                   className="text-[#E11D48] hover:underline text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span>[Inspect TreeSHAP Risk Model] &rarr;</span>
+                  <span>[Inspect Loan Classification Experiments] &rarr;</span>
                 </button>
               </div>
             </div>
@@ -250,8 +254,8 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
               <span>Full-Stack Bridging: From Python Tensor Math to React 19 Interfaces</span>
             </div>
             <p className="text-white/75 text-[11px] leading-relaxed">
-              Yogananth doesn't just stop at training notebooks. He builds complete operational systems: 
-              FastAPI/Flask backends, transactional MongoDB/PostgreSQL schemas, and strict TypeScript 5.8 React 19 frontends with zero layout shift.
+              Yogananth doesn't just stop at training notebooks. He builds complete web interfaces and operational workflows: 
+              Next.js/Flask/Node.js backends, Supabase/MongoDB/PostgreSQL storage, Clerk/Stripe integrations, and strict TypeScript React interfaces.
             </p>
           </div>
         </div>
@@ -288,12 +292,12 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
             {/* Advantage 2 */}
             <div className="p-2.5 bg-white/5 border-l-2 border-cyan-400 space-y-1">
               <div className="font-bold text-white text-xs flex items-center justify-between">
-                <span>2. AI-Native Velocity Multiplier</span>
-                <span className="text-cyan-400 text-[10px] font-bold">[3x Output Cadence]</span>
+                <span>2. Modern AI-Assisted Engineering Workflow</span>
+                <span className="text-cyan-400 text-[10px] font-bold">[Modern Tooling]</span>
               </div>
               <p className="text-white/80 text-[11px] leading-relaxed">
-                By leveraging modern agentic toolchains, test-driven validation, and automated refactoring, 
-                Yogananth moves with the throughput traditionally expected from mid-level developers, while retaining rigorous attention to edge cases and unit tests.
+                By leveraging modern agentic toolchains, structured verification, and automated checks, 
+                Yogananth iterates efficiently while keeping attention on edge cases, documentation, and honest evaluation.
               </p>
             </div>
 
@@ -325,11 +329,11 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
             <div className="p-2.5 bg-white/5 border-l-2 border-[#E11D48] space-y-1">
               <div className="font-bold text-white text-xs flex items-center justify-between">
                 <span>5. Verified Proof of Work Over Generic Resumes</span>
-                <span className="text-[#E11D48] text-[10px] font-bold">[10 Documented Builds]</span>
+                <span className="text-[#E11D48] text-[10px] font-bold">[{PROJECTS.length} Documented Builds]</span>
               </div>
               <p className="text-white/80 text-[11px] leading-relaxed">
-                Most freshers only show classroom clone projects. Yogananth presents 10 architectural repositories, 
-                a national hackathon finalist badge, 3 industry certifications, and interactive mathematical sandboxes.
+                Most freshers only show classroom clone projects. Yogananth presents {PROJECTS.length} portfolio projects across AI, web development, and analytics (including {DEDICATED_PROJECT_REPO_COUNT} with dedicated public GitHub repositories), 
+                a Vibeathon 6.0 Top 60 solo finalist placement, 2 Anthropic course completions &amp; 1 MongoDB certification, and interactive client-side sandboxes.
               </p>
             </div>
           </div>
@@ -341,7 +345,7 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
         <div className="space-y-3.5 animate-fadeIn">
           <div className="flex items-center justify-between">
             <span className="text-cyan-400 font-bold uppercase text-[11px] tracking-wider">
-              10 VERIFIED BUILDS // EVIDENCE VS. CLAIMS
+              {PROJECTS.length} PORTFOLIO PROJECTS // EVIDENCE VS. CLAIMS
             </span>
             <span className="text-white/50 text-[10px]">Click any project to inspect</span>
           </div>
@@ -427,7 +431,7 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
               </div>
               <ul className="text-white/75 text-[10px] space-y-1 list-disc pl-3">
                 <li>Independently pick up vertical feature stories.</li>
-                <li>Build and test robust REST/FastAPI endpoints.</li>
+                <li>Build and test robust REST API endpoints.</li>
                 <li>Integrate LLM / agentic tool workflows safely.</li>
                 <li>Conduct peer code reviews with thoroughness.</li>
               </ul>
@@ -475,13 +479,13 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
             onClick={() => onRunCommand('projects')}
             className="text-white/70 hover:text-white underline cursor-pointer"
           >
-            [View 10 Projects]
+            [View {PROJECTS.length} Projects]
           </button>
           <button
             onClick={() => onRunCommand('certifications')}
             className="text-white/70 hover:text-white underline cursor-pointer"
           >
-            [Certifications]
+            [Courses &amp; Cert]
           </button>
           <a
             href={PERSONAL_INFO.linkedin}

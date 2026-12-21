@@ -39,6 +39,9 @@ export interface ProjectItem {
   gradientTheme: string;
   accentColor: string;
   methodologyNote?: string;
+  previewImage?: string;
+  previewAlt?: string;
+  isPrivateRepo?: boolean;
 }
 
 export interface SkillItem {
@@ -58,11 +61,15 @@ export interface CertificationItem {
   id: string;
   title: string;
   issuer: string;
-  issueDate: string;
+  kind: 'course' | 'certification';
+  issueDate?: string;
+  credentialId?: string;
   credentialUrl?: string;
+  credentialUrlLabel?: string;
   skillsLearned: string[];
   description: string;
-  badgeCode: string;
+  /** Internal reference key only — do not present publicly as an issuer credential number. */
+  badgeCode?: string;
 }
 
 export interface EducationItem {

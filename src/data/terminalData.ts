@@ -102,7 +102,7 @@ export const MANIFESTO_PRINCIPLES = [
   },
   {
     title: '02. White-Box Explainability Over Black-Box Opacity',
-    body: 'Whether using SHAP attribution in financial underwriting or attention attribution in vision models, engineers must explain WHY algorithms make decisions.',
+    body: 'Whether auditing preprocessing assumptions in tabular experiments or analyzing predictions in vision models, engineers must verify how and why algorithms produce outputs.',
   },
   {
     title: '03. Disciplined Modular Architecture',
@@ -115,19 +115,19 @@ export const MANIFESTO_PRINCIPLES = [
 ];
 
 export const CURRENTLY_BUILDING = [
-  'Fine-tuning reasoning pipelines with local Llama 3.1 & QLoRA adapters',
-  'Exploring WebGPU compute shaders for browser-based vector inference',
-  'Constructing multi-modal computer vision benchmarks for real-time edge processing',
-  'Reading research papers on Reciprocal Rank Fusion & Sparse-Dense Hybrid RAG',
+  'Studying advanced retrieval patterns including Reciprocal Rank Fusion and cross-encoder reranking',
+  'Exploring structured tool-calling and multi-step orchestration with CrewAI workflows',
+  'Practicing end-to-end verification and accessibility checks across full-stack React applications',
+  'Reviewing model evaluation methodologies and reproducible notebook practices',
 ];
 
 export const FUN_FACTS = [
   'Wrote his first Python automation script before taking a single formal computer science lecture.',
   'Can identify model overfitting purely from an ASCII terminal training loss log curve.',
   'Prefers Vim keybindings, JetBrains Mono font, and zero-distraction terminal buffers.',
-  'Trained the wildfire hotspot classifier on real NASA & Landsat-9 multi-spectral satellite imagery.',
-  'Built custom mathematical simulators for every single one of his public portfolio repositories.',
-  'Types at 95+ WPM when debugging PyTorch tensors at 2 AM.',
+  'Built a Flask wildfire and smoke detection web app with browser audio alerts alongside CNN classification and YOLOv8 object detection research.',
+  'Built interactive client-side sandboxes and architecture visualizations across key AI, RAG, and computer vision portfolio projects.',
+  'Enjoys turning academic ML experiments into explainable, browser-accessible visual demos.',
 ];
 
 export const DEV_QUOTES = [
@@ -158,8 +158,8 @@ export const FORTUNES = [
 
 export const SERVICES_LIST = [
   {
-    name: 'Autonomous AI & Machine Learning Systems',
-    desc: 'Training custom predictive models, XGBoost risk underwriting engines, and deep neural classifiers.',
+    name: 'Applied AI & Machine Learning Systems',
+    desc: 'Training tabular classification experiments, comparative ensemble workflows, and deep neural image classifiers.',
   },
   {
     name: 'Retrieval-Augmented Generation (RAG) & LLM Tooling',
@@ -167,15 +167,15 @@ export const SERVICES_LIST = [
   },
   {
     name: 'Full-Stack Web Application Architecture',
-    desc: 'Production-ready React 19, TypeScript, Node.js, and Flask applications with auth, webhooks, and responsive design.',
+    desc: 'Production-ready React 19, Next.js 14, TypeScript, Supabase, MongoDB, and Flask applications with auth, webhooks, and responsive design.',
   },
   {
-    name: 'Computer Vision & Multi-Spectral Pipelines',
-    desc: 'Image segmentation, thermal hotspot detection, and meal calorie estimation using OpenCV and CNN architectures.',
+    name: 'Computer Vision & Deep Learning Pipelines',
+    desc: 'Image/video wildfire & smoke detection web apps, YOLOv8 object detection research, CNN classification, and Food-101 dish classification with calorie lookup.',
   },
   {
     name: 'Data Analytics & Workflow Automation',
-    desc: 'Automating enterprise logistics, supply chain safety stock models, and custom Google Apps Script flows.',
+    desc: 'Power BI descriptive business intelligence dashboards (supply chain sales, delivery delays, profitability) and Google Apps Script workflow automation.',
   },
 ];
 
@@ -184,7 +184,7 @@ export const CHANGELOG_ENTRIES = [
     version: 'v2.6.2 (Current)',
     date: 'October 2026',
     changes: [
-      'Engineered interactive Developer Command Center terminal with 40+ commands',
+      'Engineered interactive Developer Command Center terminal with interactive commands & aliases',
       'Added Neofetch card, Matrix digital rain simulation, and architecture diagrams',
       'Integrated live command autocomplete (Tab) and history navigation (Arrow keys)',
       'Integrated personalized anime developer avatar across hero and favicon',
@@ -195,8 +195,8 @@ export const CHANGELOG_ENTRIES = [
     date: 'October 2026',
     changes: [
       'Added Dual-Pane Split-Screen developer workbench with customizable ratios',
-      'Built interactive live simulators for all 7 deployed machine learning projects',
-      'Implemented GSAP 3.0 kinetic typography and 3D card tilt physics',
+      'Built interactive client-side sandboxes for key AI, agentic, RAG, and computer vision systems',
+      'Implemented GSAP 3 kinetic typography and 3D card tilt physics',
     ],
   },
   {
@@ -204,7 +204,7 @@ export const CHANGELOG_ENTRIES = [
     date: 'Mid 2025',
     changes: [
       'Initial release of full-stack portfolio with React, TypeScript, and Tailwind CSS',
-      'Published Loan Approval Prediction and Wildfire Detection research prototypes',
+      'Added Loan Approval Prediction and Wildfire Detection academic prototypes',
     ],
   },
 ];

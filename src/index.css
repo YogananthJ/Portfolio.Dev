@@ -11,6 +11,11 @@
     --accent: #E11D48;
     --accent-hover: #BE123C;
     --accent-light: #FFE4E6;
+    --accent-solid: #E11D48;
+    --accent-solid-hover: #BE123C;
+    --accent-text: #BE123C;
+    --accent-soft: rgba(225, 29, 72, 0.10);
+    --accent-border: rgba(225, 29, 72, 0.35);
     --bg-canvas: #F5F2EB;
     --bg-surface: #EBE6DC;
     --bg-card: #FFFFFF;
@@ -24,24 +29,44 @@
     --accent: #E11D48;
     --accent-hover: #BE123C;
     --accent-light: #FFE4E6;
+    --accent-solid: #E11D48;
+    --accent-solid-hover: #BE123C;
+    --accent-text: #BE123C;
+    --accent-soft: rgba(225, 29, 72, 0.10);
+    --accent-border: rgba(225, 29, 72, 0.35);
   }
 
   :root.theme-electric-blue {
     --accent: #2563EB;
     --accent-hover: #1D4ED8;
     --accent-light: #DBEAFE;
+    --accent-solid: #2563EB;
+    --accent-solid-hover: #1D4ED8;
+    --accent-text: #1D4ED8;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --accent-border: rgba(37, 99, 235, 0.35);
   }
 
   :root.theme-forest-green {
     --accent: #059669;
     --accent-hover: #047857;
     --accent-light: #D1FAE5;
+    --accent-solid: #047857;
+    --accent-solid-hover: #065F46;
+    --accent-text: #065F46;
+    --accent-soft: rgba(5, 150, 105, 0.10);
+    --accent-border: rgba(5, 150, 105, 0.35);
   }
 
   :root.theme-violet {
     --accent: #7C3AED;
     --accent-hover: #6D28D9;
     --accent-light: #EDE9FE;
+    --accent-solid: #7C3AED;
+    --accent-solid-hover: #6D28D9;
+    --accent-text: #6D28D9;
+    --accent-soft: rgba(124, 58, 237, 0.10);
+    --accent-border: rgba(124, 58, 237, 0.35);
   }
 
   /* Dark Mode */
@@ -52,6 +77,33 @@
     --border-color: #3F3F46;
     --text-main: #F4F4F5;
     --text-muted: #A1A1AA;
+    --accent-text: #FB7185;
+    --accent-soft: rgba(225, 29, 72, 0.14);
+    --accent-border: rgba(225, 29, 72, 0.42);
+  }
+
+  :root.dark.theme-signal-red {
+    --accent-text: #FB7185;
+    --accent-soft: rgba(225, 29, 72, 0.14);
+    --accent-border: rgba(225, 29, 72, 0.42);
+  }
+
+  :root.dark.theme-electric-blue {
+    --accent-text: #60A5FA;
+    --accent-soft: rgba(37, 99, 235, 0.14);
+    --accent-border: rgba(37, 99, 235, 0.42);
+  }
+
+  :root.dark.theme-forest-green {
+    --accent-text: #34D399;
+    --accent-soft: rgba(5, 150, 105, 0.14);
+    --accent-border: rgba(5, 150, 105, 0.42);
+  }
+
+  :root.dark.theme-violet {
+    --accent-text: #A78BFA;
+    --accent-soft: rgba(124, 58, 237, 0.14);
+    --accent-border: rgba(124, 58, 237, 0.42);
   }
 
   html {
@@ -126,6 +178,31 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
+}
+
+/* ==========================================================================
+   PROJECT GALLERY SHARED PREVIEW RHYTHM
+   Aligns preview heights across mixed Bento spans and balanced Grid rows
+   without per-card width drift or JS resize polling.
+   ========================================================================== */
+.project-gallery-grid {
+  --project-preview-height: 196px;
+}
+
+@media (min-width: 1024px) {
+  .project-gallery-grid {
+    --project-preview-height: 220px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .project-gallery-grid {
+    --project-preview-height: 244px;
+  }
+}
+
+.simulator-range {
+  accent-color: var(--accent-solid);
 }
 
 /* ==========================================================================
@@ -282,19 +359,19 @@
     color: #F4F4F5 !important;
     margin: 0 !important;
     padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  body * {
+  /* Legacy GitHub PDF Report isolation (only when Resume modal is not open) */
+  body:not(:has(#resume-dossier-printable)) * {
     visibility: hidden !important;
   }
 
-  /* Support both GitHub Report and Resume Dossier printing */
-  #github-pdf-report-container,
-  #github-pdf-report-container *,
-  #resume-dossier-printable,
-  #resume-dossier-printable * {
+  body:not(:has(#resume-dossier-printable)) #github-pdf-report-container,
+  body:not(:has(#resume-dossier-printable)) #github-pdf-report-container * {
     visibility: visible !important;
   }
 
@@ -317,14 +394,59 @@
     opacity: 1 !important;
   }
 
-  #resume-dossier-printable {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+  /* Clean multi-page A4 flow for Resume PDF export */
+  body:has(#resume-dossier-printable) #root > div {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #0D0D10 !important;
+  }
+
+  body:has(#resume-dossier-printable) #root > div > *:not(:has(#resume-dossier-printable)) {
+    display: none !important;
+  }
+
+  [data-resume-print-overlay="true"] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
+  [data-resume-print-dialog="true"] {
+    position: static !important;
+    display: block !important;
     width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
     margin: 0 !important;
-    padding: 24px !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #0D0D10 !important;
+    overflow: visible !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  #resume-dossier-printable {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 8px !important;
     background-color: #0D0D10 !important;
     color: #F4F4F5 !important;
     font-family: var(--font-sans), system-ui, sans-serif !important;
@@ -336,10 +458,18 @@
     opacity: 1 !important;
   }
 
-  /* Prevent page breaks inside cards */
+  #resume-dossier-printable h2,
+  #resume-dossier-printable h3 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Prevent page breaks inside individual report/resume cards without trapping full sections */
   .pdf-report-card,
   .pdf-table-row,
-  #resume-dossier-printable section {
+  #resume-dossier-printable header,
+  #resume-dossier-printable footer,
+  #resume-dossier-printable .resume-print-card {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }

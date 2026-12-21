@@ -8,11 +8,27 @@ import { soundFX } from '../../utils/soundEffects';
 const SHOW_SCROLL_THRESHOLD_PX = 32;
 const HIDE_SCROLL_THRESHOLD_PX = 12;
 
+export type BackToTopVariant = 'floating' | 'header' | 'toolbar';
+
 interface BackToTopProps {
   onNavigateTop?: () => void;
+  variant?: BackToTopVariant;
+  hidden?: boolean;
+  ariaDescribedBy?: string;
+  onPointerLeave?: () => void;
+  onButtonBlur?: () => void;
+  wrapButton?: (button: React.ReactNode) => React.ReactNode;
 }
 
-export const BackToTop: React.FC<BackToTopProps> = ({ onNavigateTop }) => {
+export const BackToTop: React.FC<BackToTopProps> = ({
+  onNavigateTop,
+  variant = 'floating',
+  hidden = false,
+  ariaDescribedBy,
+  onPointerLeave,
+  onButtonBlur,
+  wrapButton,
+}) => {
   const [isActive, setIsActive] = useState<boolean>(false);
   const isActiveRef = useRef<boolean>(false);
   const shouldReduceMotion = useReducedMotion();
@@ -95,9 +111,46 @@ export const BackToTop: React.FC<BackToTopProps> = ({ onNavigateTop }) => {
     window.scrollTo({ top: 0, behavior });
   };
 
+  if (variant === 'header') {
+    if (!isActive || hidden) return null;
+    const button = (
+      <button
+        id="back-to-top-btn"
+        onClick={scrollToTop}
+        onMouseLeave={onPointerLeave}
+        onBlur={onButtonBlur}
+        type="button"
+        aria-label="Back to top"
+        aria-describedby={ariaDescribedBy}
+        title="Back to top"
+        className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.96] transition-colors motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer shrink-0"
+      >
+        <ArrowUp className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+      </button>
+    );
+    return <>{wrapButton ? wrapButton(button) : button}</>;
+  }
+
+  if (variant === 'toolbar') {
+    if (!isActive || hidden) return null;
+    return (
+      <button
+        id="back-to-top-btn"
+        onClick={scrollToTop}
+        type="button"
+        aria-label="Back to top"
+        title="Back to top"
+        className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 py-1 border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.97] font-mono text-[11px] font-bold uppercase tracking-wider rounded-xs transition-colors motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer shrink-0"
+      >
+        <ArrowUp className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
+        <span className="hidden md:inline">Top</span>
+      </button>
+    );
+  }
+
   return (
     <AnimatePresence>
-      {isActive && (
+      {isActive && !hidden && (
         <motion.button
           id="back-to-top-btn"
           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
@@ -114,7 +167,7 @@ export const BackToTop: React.FC<BackToTopProps> = ({ onNavigateTop }) => {
           aria-label="Back to top"
           title="Back to top"
           {...touchPreviewProps}
-          className="expandable-icon-btn expandable-icon-btn--floating fixed z-30 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:right-5 sm:bottom-5 bg-[var(--bg-surface)] hover:bg-[var(--bg-card)] text-[var(--text-main)] border-2 border-[var(--border-color)] hover:border-[var(--accent)] shadow-md font-mono text-xs inline-flex group cursor-pointer select-none"
+          className="expandable-icon-btn expandable-icon-btn--floating fixed z-30 right-5 bottom-5 bg-[var(--bg-surface)] hover:bg-[var(--bg-card)] text-[var(--text-main)] border-2 border-[var(--border-color)] hover:border-[var(--accent)] shadow-md font-mono text-xs inline-flex group cursor-pointer select-none"
         >
           <ArrowUp
             className="w-3.5 h-3.5 shrink-0 text-[var(--accent)] group-hover:-translate-y-0.5 transition-transform motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"

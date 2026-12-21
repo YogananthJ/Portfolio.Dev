@@ -74,7 +74,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
   const templateIntents = [
     { label: 'Hiring for Team', subject: 'Opportunity / Job Inquiry for Yogananth', template: "Hi Yogananth,\n\nWe came across your portfolio and would love to speak with you regarding an engineering opportunity on our team." },
     { label: 'Project Collaboration', subject: 'Collaboration / AI Application Inquiry', template: "Hi Yogananth,\n\nI'm reaching out regarding a project involving machine learning and web development that we'd love your expertise on." },
-    { label: 'Quick Chat & Coffee', subject: 'Networking / Tech Discussion', template: "Hey Yogananth,\n\nI really liked your work on the wildfire classifier and RAG chatbot. Would love to connect and chat about tech." },
+    { label: 'Quick Chat & Coffee', subject: 'Networking / Tech Discussion', template: "Hey Yogananth,\n\nI really liked your work on the wildfire detection app and RAG chatbot. Would love to connect and chat about tech." },
   ];
 
   const handleApplyTemplate = (tmpl: { subject: string; template: string }) => {
@@ -82,10 +82,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
     setMessage(tmpl.template);
   };
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(PERSONAL_INFO.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2400);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PERSONAL_INFO.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2400);
+    } catch {
+      setCopiedEmail(false);
+    }
   };
 
   const handleDownloadVCard = () => {

@@ -1,26 +1,29 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { ProjectItem, ProjectCategory } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
 import { ProjectCard } from './ProjectCard';
+import {
+  FeaturedPdfQueryId,
+  FeaturedProjectId,
+  FeaturedProjectShowcase,
+  FeaturedScreenId,
+} from './FeaturedProjectShowcase';
 import { useLayout } from '../context/LayoutContext';
+import { getGridCardSpanClass, getBentoCardLayout } from '../utils/projectGridLayout';
 import {
   clearSearchParam,
   getCurrentUrlParam,
   trackSearchQuery,
 } from '../utils/urlActivityTracker';
-import { extractGitHubRepoSlug } from '../utils/projectInsights';
 import {
   Search,
   LayoutGrid,
   List,
   Grid3X3,
-  Github,
-  ArrowUpRight,
-  ArrowRight,
   X,
   RotateCcw,
   Code,
-  Lock,
+  ArrowDown,
 } from 'lucide-react';
 
 interface ProjectShowcaseProps {
@@ -46,7 +49,44 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   const { viewMode, setViewMode, density } = useLayout();
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>(resolveInitialSearch);
+  const [featuredProjectId, setFeaturedProjectId] =
+    useState<FeaturedProjectId>('vibeathon-restaurant');
+  const [featuredScreenId, setFeaturedScreenId] = useState<FeaturedScreenId>('menu');
+  const [featuredPdfQueryId, setFeaturedPdfQueryId] =
+    useState<FeaturedPdfQueryId>('hybrid');
   const searchDebounceRef = useRef<number | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingToolbarTopRef = useRef<number | null>(null);
+
+  const featuredProject = useMemo(
+    () => PROJECTS.find((p) => p.id === 'vibeathon-restaurant') ?? null,
+    []
+  );
+  const featuredPdfProject = useMemo(
+    () => PROJECTS.find((p) => p.id === 'pdf-rag') ?? null,
+    []
+  );
+  const isDefaultUnfilteredView = selectedCategory === 'all' && !searchQuery.trim();
+
+  const captureToolbarAnchor = () => {
+    const toolbarEl = toolbarRef.current;
+    if (!toolbarEl) return;
+    pendingToolbarTopRef.current = toolbarEl.getBoundingClientRect().top;
+  };
+
+  useLayoutEffect(() => {
+    const prevTop = pendingToolbarTopRef.current;
+    if (prevTop === null) return;
+    pendingToolbarTopRef.current = null;
+    const toolbarEl = toolbarRef.current;
+    if (!toolbarEl) return;
+    const nextTop = toolbarEl.getBoundingClientRect().top;
+    const delta = nextTop - prevTop;
+    if (Math.abs(delta) > 0.5) {
+      window.scrollBy({ top: delta, behavior: 'instant' });
+    }
+  }, [isDefaultUnfilteredView]);
 
   useEffect(() => {
     return () => {
@@ -97,6 +137,11 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   }, [searchMatchingProjects, selectedCategory]);
 
   const handleSearchChange = (nextVal: string) => {
+    const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
+    const willBeDefault = selectedCategory === 'all' && !nextVal.trim();
+    if (wasDefault !== willBeDefault) {
+      captureToolbarAnchor();
+    }
     setSearchQuery(nextVal);
     if (searchDebounceRef.current) {
       window.clearTimeout(searchDebounceRef.current);
@@ -110,7 +155,21 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
     }
   };
 
+  const handleCategoryChange = (nextCat: ProjectCategory) => {
+    const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
+    const willBeDefault = nextCat === 'all' && !searchQuery.trim();
+    if (wasDefault !== willBeDefault) {
+      captureToolbarAnchor();
+    }
+    setSelectedCategory(nextCat);
+  };
+
   const handleClearSearch = () => {
+    const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
+    const willBeDefault = selectedCategory === 'all';
+    if (wasDefault !== willBeDefault) {
+      captureToolbarAnchor();
+    }
     if (searchDebounceRef.current) {
       window.clearTimeout(searchDebounceRef.current);
     }
@@ -119,24 +178,46 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   };
 
   const handleResetFilters = () => {
+    const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
+    if (!wasDefault) {
+      captureToolbarAnchor();
+    }
     setSelectedCategory('all');
-    handleClearSearch();
+    if (searchDebounceRef.current) {
+      window.clearTimeout(searchDebounceRef.current);
+    }
+    setSearchQuery('');
+    clearSearchParam();
+    window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleBrowseAllProjects = () => {
+    const toolbarEl = toolbarRef.current;
+    if (!toolbarEl) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    toolbarEl.scrollIntoView({ behavior: prefersReduced ? 'instant' : 'smooth', block: 'start' });
+    window.setTimeout(
+      () => {
+        searchInputRef.current?.focus({ preventScroll: true });
+      },
+      prefersReduced ? 0 : 180
+    );
   };
 
   const densityGapClass =
-    density === 'compact' ? 'gap-4' : density === 'spacious' ? 'gap-9' : 'gap-6';
+    density === 'compact'
+      ? 'gap-4 [--grid-gap:1rem]'
+      : density === 'spacious'
+        ? 'gap-9 [--grid-gap:2.25rem]'
+        : 'gap-6 [--grid-gap:1.5rem]';
+  const listGapClass =
+    density === 'compact' ? 'gap-4' : density === 'spacious' ? 'gap-7' : 'gap-5';
   const densityPadClass =
     density === 'compact' ? 'py-14' : density === 'spacious' ? 'py-28' : 'py-24';
-
-  const getBentoColSpan = (idx: number, total: number): string => {
-    if (total === 1) return 'md:col-span-2 lg:col-span-12';
-    if (total === 2) return 'md:col-span-1 lg:col-span-6';
-    if (idx === 0) return 'md:col-span-2 lg:col-span-7';
-    if (idx === 1) return 'md:col-span-1 lg:col-span-5';
-    if (idx === 2) return 'md:col-span-1 lg:col-span-5';
-    if (idx === 3) return 'md:col-span-2 lg:col-span-7';
-    return 'md:col-span-1 lg:col-span-4';
-  };
 
   const selectedCategoryDef = CATEGORY_DEFS.find((c) => c.id === selectedCategory);
 
@@ -153,9 +234,19 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
               <Code className="w-3.5 h-3.5" />
               <span>Selected Work</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[var(--text-main)]">
-              Projects Showcased
-            </h2>
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[var(--text-main)]">
+                Projects Showcased
+              </h2>
+              <button
+                type="button"
+                onClick={handleBrowseAllProjects}
+                className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[var(--accent-text)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-xs"
+              >
+                <span>Browse all projects</span>
+                <ArrowDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {/* Layout Mode Controls */}
@@ -192,7 +283,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
                     aria-pressed={active}
                     aria-label={`${mode.label} view`}
                     title={`${mode.label} view`}
-                    className={`p-1.5 transition-[background-color,color,transform] duration-150 active:scale-[0.95] cursor-pointer rounded-xs ${
+                    className={`min-w-[36px] min-h-[36px] p-2 inline-flex items-center justify-center transition-[background-color,color,transform] duration-150 active:scale-[0.95] cursor-pointer rounded-xs ${
                       active
                         ? 'bg-[var(--accent)] text-white shadow-xs'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -206,8 +297,27 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
           </div>
         </div>
 
+        {/* Featured Project Editorial Showcase (Default Unfiltered View Only) */}
+        {isDefaultUnfilteredView && featuredProject && featuredPdfProject && (
+          <FeaturedProjectShowcase
+            restaurantProject={featuredProject}
+            pdfProject={featuredPdfProject}
+            activeProjectId={featuredProjectId}
+            onSelectProject={setFeaturedProjectId}
+            selectedScreenId={featuredScreenId}
+            onSelectScreen={setFeaturedScreenId}
+            selectedPdfQueryId={featuredPdfQueryId}
+            onSelectPdfQuery={setFeaturedPdfQueryId}
+            onOpenModal={onOpenModal}
+          />
+        )}
+
         {/* Filter & Search Toolbar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-10">
+        <div
+          ref={toolbarRef}
+          data-gallery-toolbar="true"
+          className="scroll-mt-20 sm:scroll-mt-24 flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-10"
+        >
           <div
             role="group"
             aria-label="Filter projects by category"
@@ -219,7 +329,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
               return (
                 <button
                   key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
+                  onClick={() => handleCategoryChange(cat.id)}
                   type="button"
                   aria-pressed={isSelected}
                   className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 text-xs font-mono font-bold uppercase transition-[background-color,color,border-color,box-shadow,transform] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap shrink-0 rounded-xs border ${
@@ -246,6 +356,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
           <div className="relative w-full lg:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
@@ -291,38 +402,21 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
           </div>
         )}
 
-        {/* --- GRID VIEW (DEFAULT) --- */}
+        {/* --- INTELLIGENT BALANCED GRID VIEW (DEFAULT) --- */}
         {filteredProjects.length > 0 && viewMode === 'grid' && (
-          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ${densityGapClass}`}>
-            {filteredProjects.map((project, index) => (
-              <div key={project.id} className="h-full">
-                <ProjectCard
-                  project={project}
-                  onOpenModal={onOpenModal}
-                  index={index}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* --- BALANCED BENTO VIEW --- */}
-        {filteredProjects.length > 0 && viewMode === 'bento' && (
-          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 ${densityGapClass}`}>
+          <div
+            data-gallery-layout="grid"
+            className={`project-gallery-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 ${densityGapClass}`}
+          >
             {filteredProjects.map((project, index) => {
-              const colSpan = getBentoColSpan(index, filteredProjects.length);
-              const isWide =
-                filteredProjects.length === 1 ||
-                filteredProjects.length === 2 ||
-                index === 0 ||
-                index === 3;
+              const spanClass = getGridCardSpanClass(index, filteredProjects.length);
               return (
-                <div key={project.id} className={`h-full ${colSpan}`}>
+                <div key={project.id} className={`h-full min-w-0 ${spanClass}`}>
                   <ProjectCard
                     project={project}
                     onOpenModal={onOpenModal}
                     index={index}
-                    variant={isWide ? 'wide' : 'standard'}
+                    layout="grid"
                   />
                 </div>
               );
@@ -330,96 +424,40 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
           </div>
         )}
 
-        {/* --- CLEAN LIST VIEW --- */}
+        {/* --- BALANCED ASYMMETRIC BENTO VIEW --- */}
+        {filteredProjects.length > 0 && viewMode === 'bento' && (
+          <div
+            data-gallery-layout="bento"
+            className={`project-gallery-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 ${densityGapClass}`}
+          >
+            {filteredProjects.map((project, index) => {
+              const { colSpanClass, isWide } = getBentoCardLayout(index, filteredProjects.length);
+              return (
+                <div key={project.id} className={`h-full min-w-0 ${colSpanClass}`}>
+                  <ProjectCard
+                    project={project}
+                    onOpenModal={onOpenModal}
+                    index={index}
+                    variant={isWide ? 'wide' : 'standard'}
+                    layout="bento"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* --- EDITORIAL LIST VIEW --- */}
         {filteredProjects.length > 0 && viewMode === 'list' && (
-          <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xs divide-y divide-[var(--border-color)] overflow-hidden">
-            {filteredProjects.map((proj, i) => (
-              <div
-                key={proj.id}
-                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-[var(--bg-surface)] focus-within:bg-[var(--bg-surface)] transition-colors duration-150"
-              >
-                <div className="flex items-start gap-4 min-w-0">
-                  <span className="text-xs font-mono font-bold text-[var(--accent)] tabular-nums pt-0.5 shrink-0">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-[var(--text-main)] group-hover:text-[var(--accent)] transition-colors duration-150">
-                        <button
-                          type="button"
-                          onClick={() => onOpenModal(proj)}
-                          className="text-left cursor-pointer focus-visible:underline"
-                        >
-                          {proj.title}
-                        </button>
-                      </h3>
-                      {proj.demoUrl && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                          Live
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] line-clamp-1 mt-1">
-                      {proj.tagline}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0 pl-8 sm:pl-0 font-mono text-xs">
-                  <span className="text-[11px] text-[var(--text-muted)] hidden md:inline">
-                    {proj.categoryLabel} · {proj.year}
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    {proj.demoUrl && (
-                      <a
-                        href={proj.demoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-project-id={proj.id}
-                        data-link-role="project_demo"
-                        aria-label={`Open live demo for ${proj.title}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] font-bold transition-[background-color,transform] duration-150 active:scale-[0.97] text-[11px] rounded-xs whitespace-nowrap shrink-0"
-                      >
-                        <span>Live Demo</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </a>
-                    )}
-                    {extractGitHubRepoSlug(proj.githubUrl) ? (
-                      <a
-                        href={proj.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-project-id={proj.id}
-                        data-link-role="project_repo"
-                        aria-label={`View GitHub repository for ${proj.title}`}
-                        title="View source on GitHub"
-                        className="inline-flex items-center justify-center p-1.5 bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-[border-color,color,transform] duration-150 active:scale-[0.97] rounded-xs shrink-0"
-                      >
-                        <Github className="w-3.5 h-3.5" />
-                      </a>
-                    ) : (
-                      <span
-                        title="Project-specific source repository link unavailable — open Details for case study"
-                        className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-muted)] text-[10px] font-mono rounded-xs shrink-0"
-                      >
-                        <Lock className="w-3 h-3" aria-hidden="true" />
-                        <span>Source Unavailable</span>
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onOpenModal(proj)}
-                      aria-label={`Explore ${proj.title}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--bg-surface)] hover:bg-[var(--accent)] hover:text-white border border-[var(--border-color)] font-bold transition-[background-color,color,transform] duration-150 active:scale-[0.97] text-[11px] rounded-xs cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <span>Details</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+          <div className={`flex flex-col ${listGapClass}`}>
+            {filteredProjects.map((project, index) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                onOpenModal={onOpenModal}
+                index={index}
+                layout="list"
+              />
             ))}
           </div>
         )}
