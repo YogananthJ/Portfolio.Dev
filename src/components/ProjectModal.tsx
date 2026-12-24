@@ -3,6 +3,13 @@ import { X, Github, ArrowUpRight, CheckCircle2, ExternalLink, Info, Cpu, Binary,
 import { ProjectItem } from '../types/portfolio';
 import { ProjectSimulator } from './ProjectSimulator';
 import { ProjectInsightsPanel } from './ProjectInsightsPanel';
+import { RestaurantCaseStudy } from './RestaurantCaseStudy';
+import { PdfRagCaseStudy } from './PdfRagCaseStudy';
+import { WildfireCaseStudy } from './WildfireCaseStudy';
+import { CareerPilotCaseStudy } from './CareerPilotCaseStudy';
+import { CognitiveCaseStudy } from './CognitiveCaseStudy';
+import { ProjectCaseNote } from './ProjectCaseNote';
+import { getProjectCaseNote } from '../data/projectCaseNotes';
 import { extractGitHubRepoSlug } from '../utils/projectInsights';
 import { soundFX } from '../utils/soundEffects';
 import { useDialogA11y } from '../hooks/useDialogA11y';
@@ -61,6 +68,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
 
   if (!project) return null;
 
+  const hasDedicatedCaseStudy =
+    project.id === 'vibeathon-restaurant' ||
+    project.id === 'pdf-rag' ||
+    project.id === 'wildfire-detection' ||
+    project.id === 'careerpilot-ai' ||
+    project.id === 'cognitive-ai';
+
+  const caseNote = hasDedicatedCaseStudy ? undefined : getProjectCaseNote(project.id);
+
   return (
     <div
       role="dialog"
@@ -77,14 +93,16 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
       >
         {/* Top Header Bar */}
         <div className="flex items-center justify-between gap-2 px-3.5 sm:px-6 py-3 sm:py-4 bg-[var(--bg-surface)] text-[var(--text-main)] border-b border-[var(--border-color)]">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
-            <span className="px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-[var(--accent)] text-white shrink-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3 min-w-0 flex-1">
+            <span className="max-w-full px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider leading-tight break-words bg-[var(--accent)] text-white">
               {project.categoryLabel}
             </span>
-            <span className="hidden sm:inline text-[var(--text-muted)] font-mono text-xs">/</span>
+            <span className="hidden sm:inline text-[var(--text-muted)] font-mono text-xs" aria-hidden="true">/</span>
             <span className="hidden sm:inline text-[var(--text-muted)] font-mono text-xs uppercase truncate">{project.projectKind}</span>
-            <span className="text-[var(--text-muted)] font-mono text-xs">/</span>
-            <span className="text-[var(--text-muted)] font-mono text-xs shrink-0">{project.year}</span>
+            <span className="inline-flex items-center gap-2 sm:gap-3 shrink-0 font-mono text-xs text-[var(--text-muted)]">
+              <span className="hidden sm:inline" aria-hidden="true">/</span>
+              <span>{project.year}</span>
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -148,14 +166,46 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
             ))}
           </div>
 
-          {/* Detailed Description */}
+          {/* Restaurant Nerve Center Engineering Case Study (lazy-mounted inside existing modal) */}
+          {project.id === 'vibeathon-restaurant' && (
+            <RestaurantCaseStudy key={project.id} />
+          )}
+
+          {/* PDF RAG Engineering Case Study (lazy-mounted inside existing modal) */}
+          {project.id === 'pdf-rag' && (
+            <PdfRagCaseStudy key={project.id} />
+          )}
+
+          {/* Wildfire Detection Engineering Case Study (lazy-mounted inside existing modal) */}
+          {project.id === 'wildfire-detection' && (
+            <WildfireCaseStudy key={project.id} />
+          )}
+
+          {/* CareerPilot Engineering Case Study (lazy-mounted inside existing modal) */}
+          {project.id === 'careerpilot-ai' && (
+            <CareerPilotCaseStudy key={project.id} />
+          )}
+
+          {/* Cognitive-Aware AI Engineering Case Study (lazy-mounted inside existing modal) */}
+          {project.id === 'cognitive-ai' && (
+            <CognitiveCaseStudy key={project.id} />
+          )}
+
+          {/* Shared compact engineering case note for the five remaining projects */}
+          {caseNote && (
+            <ProjectCaseNote key={project.id} note={caseNote} />
+          )}
+
+          {/* Detailed Description & Architecture */}
           <div>
             <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-2">
               System Architecture &amp; Methodology
             </h3>
-            <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed mb-4">
-              {project.description}
-            </p>
+            {!hasDedicatedCaseStudy && !caseNote && (
+              <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed mb-4">
+                {project.description}
+              </p>
+            )}
             <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-color)] text-xs font-mono text-[var(--text-muted)] leading-relaxed">
               <strong className="text-[var(--text-main)] font-bold block mb-1">Architecture Overview:</strong>
               {project.architectureOverview}

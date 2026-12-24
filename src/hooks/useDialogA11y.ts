@@ -79,13 +79,27 @@ export function useDialogA11y(
     return () => {
       window.clearTimeout(focusTimeout);
       window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocus && typeof previousFocus.focus === 'function') {
-        window.requestAnimationFrame(() => {
-          if (previousFocus.isConnected) {
-            previousFocus.focus({ preventScroll: true });
-          }
-        });
-      }
+      window.requestAnimationFrame(() => {
+        const canRestoreOpener =
+          previousFocus &&
+          previousFocus !== document.body &&
+          previousFocus !== document.documentElement &&
+          previousFocus.isConnected &&
+          previousFocus.offsetParent !== null &&
+          typeof previousFocus.focus === 'function';
+
+        if (canRestoreOpener) {
+          previousFocus.focus({ preventScroll: true });
+          return;
+        }
+
+        const fallback = document.querySelector<HTMLElement>(
+          '#main-content, main, [role="main"]'
+        );
+        if (fallback && typeof fallback.focus === 'function') {
+          fallback.focus({ preventScroll: true });
+        }
+      });
     };
   }, [isOpen, dialogRef]);
 }

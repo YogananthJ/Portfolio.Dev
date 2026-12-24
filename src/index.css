@@ -354,7 +354,20 @@
    Isolates executive report card and formats for vector print & PDF export
    ========================================================================== */
 @media print {
-  html, body {
+  html:not(:has(#resume-dossier-printable)),
+  body:not(:has(#resume-dossier-printable)) {
+    background: #FFFFFF !important;
+    color: #121212 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html:has(#resume-dossier-printable),
+  body:has(#resume-dossier-printable) {
     background: #0D0D10 !important;
     color: #F4F4F5 !important;
     margin: 0 !important;
@@ -365,33 +378,62 @@
     print-color-adjust: exact !important;
   }
 
-  /* Legacy GitHub PDF Report isolation (only when Resume modal is not open) */
-  body:not(:has(#resume-dossier-printable)) * {
-    visibility: hidden !important;
+  /* GitHub PDF Report isolation (only when Resume modal is not open) */
+  body:has(#github-pdf-report-container):not(:has(#resume-dossier-printable)) > *:not([data-github-print-overlay="true"]) {
+    display: none !important;
   }
 
-  body:not(:has(#resume-dossier-printable)) #github-pdf-report-container,
-  body:not(:has(#resume-dossier-printable)) #github-pdf-report-container * {
-    visibility: visible !important;
+  body:has(#github-pdf-report-container):not(:has(#resume-dossier-printable)) [data-github-print-overlay="true"] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
   }
 
-  #github-pdf-report-container {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+  body:has(#github-pdf-report-container):not(:has(#resume-dossier-printable)) [data-github-print-dialog="true"] {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+  }
+
+  body:has(#github-pdf-report-container):not(:has(#resume-dossier-printable)) [data-github-print-chrome="true"] {
+    display: none !important;
+  }
+
+  body:not(:has(#resume-dossier-printable)) #github-pdf-report-container {
+    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 28px !important;
-    background-color: #0A0D14 !important;
-    color: #F4F4F5 !important;
-    font-family: var(--font-mono), monospace !important;
+    padding: 16px 20px !important;
+    background-color: #FFFFFF !important;
+    color: #121212 !important;
+    font-family: var(--font-sans), system-ui, sans-serif !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     box-shadow: none !important;
     border: none !important;
     display: block !important;
     opacity: 1 !important;
+    overflow: visible !important;
+  }
+
+  body:not(:has(#resume-dossier-printable)) #github-pdf-report-container .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   /* Clean multi-page A4 flow for Resume PDF export */

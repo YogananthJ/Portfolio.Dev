@@ -45,6 +45,16 @@ const CATEGORY_DEFS: { id: ProjectCategory; label: string }[] = [
   { id: 'computer-vision', label: 'Vision' },
 ];
 
+// Reserve width for the maximum possible category count so digits changing (e.g. 10 → 9) never reflow wrapped rows.
+const COUNT_BADGE_MIN_WIDTH_BY_DIGITS: Record<number, string> = {
+  1: 'min-w-[calc(1ch+0.75rem+2px)]',
+  2: 'min-w-[calc(2ch+0.75rem+2px)]',
+  3: 'min-w-[calc(3ch+0.75rem+2px)]',
+};
+const MAX_COUNT_BADGE_MIN_WIDTH =
+  COUNT_BADGE_MIN_WIDTH_BY_DIGITS[Math.max(1, String(PROJECTS.length).length)] ??
+  'min-w-[calc(4ch+0.75rem+2px)]';
+
 export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal }) => {
   const { viewMode, setViewMode, density } = useLayout();
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>('all');
@@ -340,10 +350,10 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
                 >
                   <span>{cat.label}</span>
                   <span
-                    className={`tabular-nums text-[10px] px-1.5 py-0.5 rounded-xs ${
+                    className={`inline-flex items-center justify-center tabular-nums text-[10px] px-1.5 py-0.5 rounded-xs border ${MAX_COUNT_BADGE_MIN_WIDTH} ${
                       isSelected
-                        ? 'bg-black/25 text-white'
-                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-color)]/40'
+                        ? 'bg-black/25 text-white border-transparent'
+                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)]/40'
                     }`}
                   >
                     {count}

@@ -689,9 +689,12 @@ function PortfolioMainContent() {
       const targetId = projectId || hashProjectId;
       if (targetId) {
         const found = PROJECTS.find((p) => p.id === targetId);
-        if (found) {
-          setActiveProject(found);
-        }
+        setActiveProject((prev) => {
+          if (!found) return prev ? null : prev;
+          return prev?.id === found.id ? prev : found;
+        });
+      } else {
+        setActiveProject((prev) => (prev ? null : prev));
       }
     };
 
@@ -875,7 +878,7 @@ function PortfolioMainContent() {
               forceMount={mountedThroughIndex >= 2}
               fallbackLabel="Loading technical toolkit..."
             >
-              <SkillsSection />
+              <SkillsSection onOpenProject={handleOpenProjectModal} />
             </LazySectionSlot>
           </SectionErrorBoundary>
 

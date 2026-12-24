@@ -38,7 +38,8 @@ export interface CachedGitHubRepoSummary {
   language?: string | null;
 }
 
-const GITHUB_CACHE_KEY = 'github_telemetry_cache_v4';
+const GITHUB_CACHE_KEY_V5_PREFIX = 'github_activity_cache_v5:';
+const GITHUB_LEGACY_CACHE_KEY = 'github_telemetry_cache_v4';
 const sessionRepoCache = new Map<string, CachedGitHubRepoSummary | null>();
 
 /**
@@ -83,7 +84,7 @@ export function countDedicatedGitHubRepos(
 
 /**
  * Attempts to find cached GitHub repo telemetry from GitHubActivitySection's localStorage cache
- * or from the session memory cache.
+ * (versioned v5 first, falling back to legacy v4 repo array) or from the session memory cache.
  */
 export function getCachedRepoSummary(repoSlug: string): CachedGitHubRepoSummary | null {
   const key = repoSlug.toLowerCase();
@@ -93,8 +94,42 @@ export function getCachedRepoSummary(repoSlug: string): CachedGitHubRepoSummary 
 
   if (typeof window === 'undefined') return null;
 
+  const owner = key.split('/')[0] || 'yogananthj';
+
   try {
-    const raw = localStorage.getItem(GITHUB_CACHE_KEY);
+    const rawV5 = localStorage.getItem(`${GITHUB_CACHE_KEY_V5_PREFIX}${owner}`);
+    if (rawV5) {
+      const parsedV5 = JSON.parse(rawV5);
+      const reposV5: Array<{
+        fullName?: string;
+        stargazersCount?: number | null;
+        sizeKb?: number | null;
+        forksCount?: number | null;
+        language?: string | null;
+      }> = Array.isArray(parsedV5?.repos?.data?.repos) ? parsedV5.repos.data.repos : [];
+
+      const matchV5 = reposV5.find(
+        (r) => typeof r.fullName === 'string' && r.fullName.toLowerCase() === key
+      );
+
+      if (matchV5 && typeof matchV5.stargazersCount === 'number') {
+        const summary: CachedGitHubRepoSummary = {
+          fullName: matchV5.fullName || repoSlug,
+          stars: matchV5.stargazersCount,
+          sizeKb: typeof matchV5.sizeKb === 'number' ? matchV5.sizeKb : 0,
+          forks: typeof matchV5.forksCount === 'number' ? matchV5.forksCount : undefined,
+          language: matchV5.language ?? null,
+        };
+        sessionRepoCache.set(key, summary);
+        return summary;
+      }
+    }
+  } catch {
+    // Ignore v5 cache parse issues
+  }
+
+  try {
+    const raw = localStorage.getItem(GITHUB_LEGACY_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     const repos: Array<{

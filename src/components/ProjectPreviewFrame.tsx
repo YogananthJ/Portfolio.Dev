@@ -16,7 +16,7 @@ export interface ProjectPreviewFrameProps {
 const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
   switch (project.id) {
     case 'vibeathon-restaurant':
-      // Guest QR table ordering connected via Supabase realtime into Kitchen Display & staff-approved AI branch
+      // Vertical serrated kitchen order ticket with table marker, short item lines, and preparation check
       return (
         <svg
           viewBox="0 0 320 200"
@@ -24,40 +24,52 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-            {/* Guest QR order card on left */}
-            <rect x="30" y="54" width="64" height="72" fill="var(--bg-card)" />
-            <rect x="42" y="66" width="16" height="16" stroke="var(--accent)" />
-            <rect x="66" y="66" width="16" height="16" />
-            <rect x="42" y="90" width="16" height="16" />
-            <rect x="68" y="92" width="10" height="10" fill="var(--accent)" stroke="none" />
-            <line x1="42" y1="114" x2="82" y2="114" strokeOpacity="0.45" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Hard editorial offset shadow */}
+            <path
+              d="M112 24 L121 32 L130 24 L139 32 L148 24 L157 32 L166 24 L175 32 L184 24 L193 32 L202 24 L211 32 L218 24 V178 L211 170 L202 178 L193 170 L184 178 L175 170 L166 178 L157 170 L148 178 L139 170 L130 178 L121 170 L112 178 Z"
+              fill="currentColor"
+              fillOpacity="0.12"
+              stroke="none"
+            />
+            {/* Secondary quiet slip tucked slightly behind */}
+            <rect x="86" y="48" width="44" height="106" fill="var(--bg-card)" strokeOpacity="0.35" />
+            <line x1="94" y1="68" x2="104" y2="68" strokeOpacity="0.25" />
+            <line x1="94" y1="84" x2="104" y2="84" strokeOpacity="0.25" />
 
-            {/* Supabase postgres_changes connector */}
-            <path d="M94 90 H194" stroke="var(--accent)" strokeWidth="2.4" />
-            <rect x="128" y="72" width="34" height="36" fill="var(--bg-card)" stroke="var(--accent)" />
-            <circle cx="145" cy="90" r="6" fill="var(--accent)" stroke="none" />
+            {/* Vertical serrated order ticket */}
+            <path
+              d="M106 18 L115 26 L124 18 L133 26 L142 18 L151 26 L160 18 L169 26 L178 18 L187 26 L196 18 L205 26 L212 18 V172 L205 164 L196 172 L187 164 L178 172 L169 164 L160 172 L151 164 L142 172 L133 164 L124 172 L115 164 L106 172 Z"
+              fill="var(--bg-card)"
+            />
 
-            {/* Kitchen Display columns */}
-            <rect x="194" y="34" width="94" height="48" fill="var(--bg-card)" />
-            <line x1="206" y1="50" x2="270" y2="50" stroke="var(--accent)" strokeWidth="2.4" />
-            <line x1="206" y1="64" x2="254" y2="64" strokeOpacity="0.5" />
+            {/* Table marker band */}
+            <rect x="120" y="38" width="38" height="20" fill="var(--bg-surface)" stroke="currentColor" strokeWidth="1.8" />
+            <rect x="126" y="44" width="8" height="8" fill="var(--accent-solid)" stroke="none" />
+            <line x1="140" y1="48" x2="152" y2="48" strokeWidth="2" />
+            <line x1="168" y1="48" x2="198" y2="48" strokeOpacity="0.45" />
 
-            <rect x="194" y="96" width="94" height="42" fill="var(--bg-card)" />
-            <line x1="206" y1="112" x2="268" y2="112" strokeOpacity="0.65" />
-            <line x1="206" y1="124" x2="246" y2="124" strokeOpacity="0.4" />
+            <line x1="118" y1="70" x2="200" y2="70" strokeOpacity="0.35" strokeDasharray="3 3" />
 
-            {/* Staff-approved AI operations branch */}
-            <path d="M145 108 V158 H194" strokeOpacity="0.55" strokeDasharray="4 3" />
-            <rect x="194" y="146" width="94" height="24" fill="var(--bg-card)" stroke="var(--accent)" />
-            <path d="M206 158 L211 163 L220 153" stroke="var(--accent)" strokeWidth="2.2" />
-            <line x1="228" y1="158" x2="276" y2="158" strokeOpacity="0.6" />
+            {/* Short order item lines */}
+            <line x1="120" y1="88" x2="174" y2="88" strokeWidth="2.4" />
+            <line x1="184" y1="88" x2="198" y2="88" strokeOpacity="0.55" />
+            <line x1="120" y1="106" x2="164" y2="106" strokeOpacity="0.65" />
+            <line x1="184" y1="106" x2="198" y2="106" strokeOpacity="0.45" />
+            <line x1="120" y1="124" x2="170" y2="124" strokeOpacity="0.5" />
+            <line x1="184" y1="124" x2="198" y2="124" strokeOpacity="0.45" />
+
+            {/* Preparation check seal */}
+            <line x1="118" y1="140" x2="200" y2="140" strokeOpacity="0.35" />
+            <rect x="120" y="147" width="18" height="14" fill="var(--accent-soft)" stroke="var(--accent-solid)" strokeWidth="2" />
+            <path d="M124 154 L128 158 L134 150" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <line x1="146" y1="154" x2="196" y2="154" stroke="var(--accent-solid)" strokeWidth="2.2" />
           </g>
         </svg>
       );
 
     case 'cognitive-ai':
-      // Cognitive hesitation pacing signal settling into balanced waveform
+      // Two unequal conversation bubbles with a spaced pause mark between them
       return (
         <svg
           viewBox="0 0 320 200"
@@ -65,36 +77,34 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            {/* Baseline frame */}
-            <line x1="28" y1="100" x2="292" y2="100" strokeOpacity="0.22" strokeDasharray="3 3" />
-            {/* Left irregular hesitation cadence bars */}
-            <rect x="38" y="64" width="10" height="72" fill="var(--bg-card)" />
-            <rect x="58" y="48" width="10" height="104" fill="var(--bg-card)" stroke="var(--accent)" />
-            <rect x="84" y="76" width="10" height="48" fill="var(--bg-card)" />
-            <rect x="108" y="56" width="10" height="88" fill="var(--bg-card)" stroke="var(--accent)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Hard shadow for prompt bubble */}
+            <path d="M44 40 H136 V88 H74 L58 104 V88 H44 Z" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            {/* Smaller user prompt bubble (top-left) */}
+            <path d="M38 34 H130 V82 H68 L52 98 V82 H38 Z" fill="var(--bg-card)" />
+            <line x1="54" y1="52" x2="112" y2="52" strokeOpacity="0.7" strokeWidth="2.4" />
+            <line x1="54" y1="66" x2="94" y2="66" strokeOpacity="0.4" />
 
-            {/* Adaptive bridge */}
-            <circle cx="158" cy="100" r="22" fill="var(--bg-card)" stroke="var(--accent)" strokeWidth="2.5" />
-            <circle cx="158" cy="100" r="7" fill="var(--accent)" stroke="none" />
+            {/* Spaced pause mark bridging the hesitation beat */}
+            <line x1="138" y1="62" x2="156" y2="76" strokeOpacity="0.3" strokeDasharray="3 3" />
+            <line x1="176" y1="112" x2="164" y2="100" strokeOpacity="0.3" strokeDasharray="3 3" />
+            <rect x="147" y="79" width="26" height="32" fill="var(--bg-surface)" stroke="var(--accent-solid)" strokeWidth="2" />
+            <line x1="156" y1="88" x2="156" y2="102" stroke="var(--accent-solid)" strokeWidth="3" />
+            <line x1="164" y1="88" x2="164" y2="102" stroke="var(--accent-solid)" strokeWidth="3" />
 
-            {/* Smooth modulated wave output */}
-            <path
-              d="M180 100 C 198 54, 218 54, 234 100 C 250 146, 270 146, 286 100"
-              stroke="var(--accent)"
-              strokeWidth="2.5"
-            />
-            <path
-              d="M180 100 C 202 74, 222 74, 238 100 C 254 126, 272 126, 286 100"
-              strokeOpacity="0.4"
-              strokeWidth="1.75"
-            />
+            {/* Hard shadow for adaptive reply bubble */}
+            <path d="M180 96 H288 V160 H264 L250 174 V160 H180 Z" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            {/* Larger, calmer adaptive reply bubble (bottom-right) */}
+            <path d="M174 90 H282 V154 H258 L244 168 V154 H174 Z" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.4" />
+            <line x1="192" y1="110" x2="262" y2="110" stroke="var(--accent-solid)" strokeWidth="2.6" />
+            <line x1="192" y1="125" x2="254" y2="125" strokeOpacity="0.7" />
+            <line x1="192" y1="139" x2="232" y2="139" strokeOpacity="0.45" />
           </g>
         </svg>
       );
 
     case 'careerpilot-ai':
-      // Chat bubbles leading sequentially into career milestone nodes
+      // Branching career roadmap converging clearly onto a chosen milestone flag
       return (
         <svg
           viewBox="0 0 320 200"
@@ -102,46 +112,51 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            {/* Abstract dialogue bubbles on left */}
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Subtle roadmap grid horizon */}
+            <line x1="36" y1="146" x2="284" y2="146" strokeOpacity="0.22" strokeDasharray="4 4" />
+            <line x1="36" y1="98" x2="284" y2="98" strokeOpacity="0.14" strokeDasharray="4 4" />
+
+            {/* Alternative quieter route branches */}
             <path
-              d="M34 42 H112 V82 H64 L48 96 V82 H34 Z"
-              fill="var(--bg-card)"
-              stroke="var(--accent)"
+              d="M54 114 C96 114, 112 52, 160 52 C202 52, 212 72, 240 84"
+              strokeOpacity="0.4"
+              strokeDasharray="5 4"
             />
-            <line x1="48" y1="57" x2="96" y2="57" strokeOpacity="0.7" />
-            <line x1="48" y1="68" x2="82" y2="68" strokeOpacity="0.4" />
-
             <path
-              d="M54 110 H128 V148 H108 L94 160 V148 H54 Z"
-              fill="var(--bg-card)"
+              d="M54 114 C96 114, 112 152, 164 152 C206 152, 222 128, 242 96"
+              strokeOpacity="0.35"
+              strokeDasharray="5 4"
             />
-            <line x1="68" y1="125" x2="114" y2="125" strokeOpacity="0.6" />
-            <line x1="68" y1="136" x2="98" y2="136" strokeOpacity="0.35" />
 
-            {/* Guided pathway to milestone steps */}
-            <path d="M128 76 H172 V54 H206" stroke="var(--accent)" strokeWidth="2.2" />
-            <path d="M128 128 H172 V100 H206" strokeOpacity="0.55" strokeDasharray="4 3" />
-            <path d="M172 100 V146 H206" strokeOpacity="0.55" strokeDasharray="4 3" />
+            {/* Primary chosen career path converging onto milestone */}
+            <path
+              d="M54 114 C104 114, 116 96, 164 96 H244"
+              stroke="var(--accent-solid)"
+              strokeWidth="3.2"
+            />
 
-            {/* Milestone boxes */}
-            <rect x="206" y="38" width="80" height="30" fill="var(--bg-card)" stroke="var(--accent)" />
-            <circle cx="220" cy="53" r="4" fill="var(--accent)" stroke="none" />
-            <line x1="232" y1="53" x2="274" y2="53" strokeOpacity="0.65" />
+            {/* Starting node */}
+            <circle cx="54" cy="114" r="10" fill="var(--bg-card)" />
+            <circle cx="54" cy="114" r="3.5" fill="currentColor" stroke="none" />
 
-            <rect x="206" y="85" width="80" height="30" fill="var(--bg-card)" />
-            <circle cx="220" cy="100" r="4" fill="currentColor" stroke="none" opacity="0.55" />
-            <line x1="232" y1="100" x2="274" y2="100" strokeOpacity="0.55" />
+            {/* Mid-route nodes */}
+            <circle cx="160" cy="52" r="7" fill="var(--bg-card)" strokeOpacity="0.55" />
+            <circle cx="164" cy="96" r="8" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.4" />
+            <circle cx="164" cy="152" r="7" fill="var(--bg-card)" strokeOpacity="0.45" />
 
-            <rect x="206" y="132" width="80" height="30" fill="var(--bg-card)" />
-            <circle cx="220" cy="147" r="4" fill="currentColor" stroke="none" opacity="0.35" />
-            <line x1="232" y1="147" x2="274" y2="147" strokeOpacity="0.45" />
+            {/* Destination milestone pedestal & flag */}
+            <rect x="234" y="88" width="24" height="16" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <line x1="246" y1="88" x2="246" y2="34" strokeWidth="2.6" />
+            {/* Flag hard shadow */}
+            <path d="M250 38 H286 L276 52 L286 66 H250 Z" fill="currentColor" fillOpacity="0.14" stroke="none" />
+            <path d="M246 34 H284 L274 48 L284 62 H246 Z" fill="var(--accent-solid)" stroke="currentColor" strokeWidth="2" />
           </g>
         </svg>
       );
 
     case 'pdf-rag':
-      // Document stack wired with citation vectors to a precision search lens
+      // Two stacked pages with one underlined/highlighted passage wired to a compact citation slip
       return (
         <svg
           viewBox="0 0 320 200"
@@ -149,30 +164,48 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            {/* Layered Document */}
-            <rect x="52" y="42" width="84" height="114" fill="var(--bg-card)" strokeOpacity="0.45" />
-            <path d="M40 32 H106 L124 50 V148 H40 Z" fill="var(--bg-card)" />
-            <path d="M106 32 V50 H124" strokeOpacity="0.7" />
-            <line x1="54" y1="68" x2="108" y2="68" strokeOpacity="0.45" />
-            <rect x="52" y="80" width="58" height="16" fill="var(--accent)" fillOpacity="0.16" stroke="var(--accent)" />
-            <line x1="54" y1="112" x2="110" y2="112" strokeOpacity="0.45" />
-            <line x1="54" y1="126" x2="94" y2="126" strokeOpacity="0.3" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Hard shadow behind stacked pages */}
+            <rect x="74" y="34" width="96" height="128" fill="currentColor" fillOpacity="0.1" stroke="none" />
 
-            {/* Semantic Vector Connection */}
-            <path d="M124 88 H196" stroke="var(--accent)" strokeWidth="2.4" strokeDasharray="5 4" />
-            <circle cx="160" cy="88" r="5" fill="var(--accent)" stroke="var(--bg-card)" strokeWidth="2" />
+            {/* Rear stacked page */}
+            <rect x="68" y="28" width="96" height="128" fill="var(--bg-card)" strokeOpacity="0.55" />
+            <line x1="82" y1="46" x2="146" y2="46" strokeOpacity="0.25" />
 
-            {/* Precision Search Lens */}
-            <circle cx="228" cy="88" r="34" fill="var(--bg-card)" stroke="var(--accent)" strokeWidth="2.5" />
-            <circle cx="228" cy="88" r="19" strokeOpacity="0.35" />
-            <line x1="252" y1="112" x2="278" y2="138" stroke="var(--accent)" strokeWidth="4" strokeLinecap="square" />
+            {/* Front page with folded corner */}
+            <path d="M46 42 H124 L144 62 V170 H46 Z" fill="var(--bg-card)" />
+            <path d="M124 42 V62 H144" strokeOpacity="0.7" />
+
+            {/* Quiet body lines */}
+            <line x1="62" y1="76" x2="122" y2="76" strokeOpacity="0.35" />
+            <line x1="62" y1="90" x2="112" y2="90" strokeOpacity="0.35" />
+
+            {/* One highlighted & underlined target passage */}
+            <rect x="58" y="102" width="74" height="22" fill="var(--accent-soft)" stroke="none" />
+            <line x1="62" y1="112" x2="128" y2="112" strokeWidth="2.4" />
+            <line x1="62" y1="122" x2="128" y2="122" stroke="var(--accent-solid)" strokeWidth="2.8" />
+
+            <line x1="62" y1="140" x2="118" y2="140" strokeOpacity="0.35" />
+            <line x1="62" y1="154" x2="96" y2="154" strokeOpacity="0.25" />
+
+            {/* Clean citation leader line */}
+            <path d="M134 113 H178 V96 H196" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <circle cx="134" cy="113" r="4" fill="var(--accent-solid)" stroke="var(--bg-card)" strokeWidth="1.5" />
+
+            {/* Compact citation slip */}
+            <rect x="200" y="72" width="84" height="58" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            <rect x="196" y="68" width="84" height="58" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            {/* Citation bookmark notch */}
+            <path d="M210 68 V84 L217 79 L224 84 V68" fill="var(--accent-solid)" stroke="none" />
+            <line x1="232" y1="80" x2="266" y2="80" stroke="var(--accent-solid)" strokeWidth="2.4" />
+            <line x1="210" y1="98" x2="266" y2="98" strokeOpacity="0.65" />
+            <line x1="210" y1="112" x2="250" y2="112" strokeOpacity="0.45" />
           </g>
         </svg>
       );
 
     case 'resume-parser':
-      // Single resume document transformed via single-agent FileReadTool extraction into 9-field JSON
+      // Single resume sheet with structured rows flowing directly into bold JSON braces
       return (
         <svg
           viewBox="0 0 320 200"
@@ -180,37 +213,57 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            {/* Source resume document */}
-            <path d="M36 42 H98 L112 56 V158 H36 Z" fill="var(--bg-card)" />
-            <path d="M98 42 V56 H112" strokeOpacity="0.65" />
-            <rect x="48" y="64" width="42" height="8" fill="var(--accent)" stroke="none" />
-            <line x1="48" y1="84" x2="98" y2="84" strokeOpacity="0.65" />
-            <line x1="48" y1="98" x2="92" y2="98" strokeOpacity="0.5" />
-            <line x1="48" y1="112" x2="96" y2="112" strokeOpacity="0.65" />
-            <line x1="48" y1="126" x2="84" y2="126" strokeOpacity="0.45" />
-            <line x1="48" y1="140" x2="94" y2="140" strokeOpacity="0.55" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Hard shadow on resume sheet */}
+            <path d="M44 42 H104 L120 58 V166 H44 Z" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            {/* Single resume sheet */}
+            <path d="M38 36 H98 L114 52 V160 H38 Z" fill="var(--bg-card)" />
+            <path d="M98 36 V52 H114" strokeOpacity="0.7" />
+            {/* Name header bar */}
+            <rect x="52" y="58" width="38" height="10" fill="currentColor" stroke="none" />
+            {/* Structured section rows */}
+            <line x1="52" y1="82" x2="98" y2="82" strokeOpacity="0.75" />
+            <line x1="52" y1="98" x2="92" y2="98" strokeOpacity="0.55" />
+            <line x1="52" y1="114" x2="98" y2="114" strokeOpacity="0.75" />
+            <line x1="52" y1="130" x2="86" y2="130" strokeOpacity="0.5" />
+            <line x1="52" y1="146" x2="94" y2="146" strokeOpacity="0.55" />
 
-            {/* Single-agent sequential extraction connector */}
-            <line x1="112" y1="100" x2="190" y2="100" stroke="var(--accent)" strokeWidth="2.4" />
-            <circle cx="152" cy="100" r="14" fill="var(--bg-card)" stroke="var(--accent)" strokeWidth="2.2" />
-            <circle cx="152" cy="100" r="5" fill="var(--accent)" stroke="none" />
-            <path d="M183 94 L191 100 L183 106" stroke="var(--accent)" strokeWidth="2.4" />
+            {/* Single-agent directional arrow */}
+            <line x1="124" y1="98" x2="170" y2="98" stroke="var(--accent-solid)" strokeWidth="2.8" />
+            <path d="M161 89 L172 98 L161 107" stroke="var(--accent-solid)" strokeWidth="2.8" />
 
-            {/* Structured 9-field JSON output block */}
-            <rect x="194" y="42" width="90" height="116" fill="var(--bg-card)" stroke="var(--accent)" />
-            <path d="M214 66 C206 66, 206 84, 200 100 C206 116, 206 134, 214 134" stroke="var(--accent)" strokeWidth="2.2" />
-            <path d="M264 66 C272 66, 272 84, 278 100 C272 116, 272 134, 264 134" stroke="var(--accent)" strokeWidth="2.2" />
-            <line x1="224" y1="76" x2="254" y2="76" strokeOpacity="0.7" />
-            <line x1="220" y1="92" x2="258" y2="92" stroke="var(--accent)" />
-            <line x1="222" y1="108" x2="252" y2="108" strokeOpacity="0.65" />
-            <line x1="224" y1="124" x2="248" y2="124" strokeOpacity="0.5" />
+            {/* Prominent standalone JSON braces (unmistakable in grayscale) */}
+            <path
+              d="M206 38 C192 38, 192 64, 192 78 C192 90, 186 96, 178 98 C186 100, 192 106, 192 118 C192 132, 192 158, 206 158"
+              stroke="var(--accent-solid)"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M266 38 C280 38, 280 64, 280 78 C280 90, 286 96, 294 98 C286 100, 280 106, 280 118 C280 132, 280 158, 266 158"
+              stroke="var(--accent-solid)"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+            />
+
+            {/* Clean JSON key : value bars inside braces */}
+            <rect x="212" y="64" width="14" height="6" fill="var(--accent-solid)" stroke="none" />
+            <line x1="234" y1="67" x2="258" y2="67" strokeOpacity="0.7" strokeWidth="2.6" />
+
+            <rect x="212" y="86" width="18" height="6" fill="currentColor" stroke="none" />
+            <line x1="238" y1="89" x2="258" y2="89" strokeOpacity="0.55" strokeWidth="2.6" />
+
+            <rect x="212" y="108" width="12" height="6" fill="currentColor" stroke="none" />
+            <line x1="232" y1="111" x2="258" y2="111" strokeOpacity="0.7" strokeWidth="2.6" />
+
+            <rect x="212" y="130" width="16" height="6" fill="var(--accent-solid)" fillOpacity="0.7" stroke="none" />
+            <line x1="236" y1="133" x2="254" y2="133" strokeOpacity="0.5" strokeWidth="2.6" />
           </g>
         </svg>
       );
 
     case 'wildfire-detection':
-      // Satellite contour map & thermal infrared anomaly reticle
+      // Stylized terrain raster with one bounded flame/smoke region inside clear corner brackets
       return (
         <svg
           viewBox="0 0 320 200"
@@ -218,28 +271,47 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="1.75">
-            {/* Topographic contour bands */}
-            <path d="M24 148 C 72 120, 108 158, 160 124 C 212 90, 252 128, 298 94" strokeOpacity="0.28" />
-            <path d="M24 114 C 82 86, 114 118, 168 88 C 220 58, 258 92, 298 62" strokeOpacity="0.38" />
-            <path d="M24 78 C 88 52, 126 84, 174 56 C 224 28, 260 58, 298 34" strokeOpacity="0.22" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Subtle raster frame */}
+            <rect x="44" y="28" width="232" height="142" fill="var(--bg-card)" strokeOpacity="0.35" />
 
-            {/* Thermal hotspot contour rings */}
-            <circle cx="176" cy="96" r="46" strokeOpacity="0.35" strokeDasharray="4 4" />
-            <circle cx="176" cy="96" r="28" stroke="var(--accent)" strokeOpacity="0.7" strokeWidth="2" />
-            <circle cx="176" cy="96" r="11" fill="var(--accent)" stroke="var(--bg-card)" strokeWidth="2" />
+            {/* Stylized mountain ridge / landscape */}
+            <path
+              d="M44 134 L96 86 L138 122 L176 78 L224 128 L276 92 V170 H44 Z"
+              fill="currentColor"
+              fillOpacity="0.06"
+              strokeOpacity="0.38"
+            />
+            <line x1="44" y1="146" x2="276" y2="146" strokeOpacity="0.22" />
 
-            {/* Crosshair reticle corners */}
-            <path d="M126 58 V46 H138" stroke="var(--accent)" strokeWidth="2.2" />
-            <path d="M214 46 H226 V58" stroke="var(--accent)" strokeWidth="2.2" />
-            <path d="M126 134 V146 H138" stroke="var(--accent)" strokeWidth="2.2" />
-            <path d="M214 146 H226 V134" stroke="var(--accent)" strokeWidth="2.2" />
+            {/* Bounded detection region tint */}
+            <rect x="118" y="48" width="88" height="96" fill="var(--accent-soft)" stroke="none" />
+
+            {/* Stylized flame silhouette (distinct from radar target) */}
+            <path
+              d="M162 58 C176 74, 186 86, 184 106 C183 122, 173 132, 160 132 C146 132, 138 120, 140 105 C142 94, 148 88, 152 82 C152 91, 156 95, 158 95 C156 80, 158 68, 162 58 Z"
+              fill="var(--accent-solid)"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M160 99 C165 106, 167 112, 165 119 C163 124, 157 125, 154 120 C152 115, 155 108, 160 99 Z"
+              fill="var(--bg-card)"
+              stroke="none"
+            />
+
+            {/* Four bold corner brackets */}
+            <path d="M114 68 V44 H138" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M186 44 H210 V68" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M114 124 V148 H138" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M186 148 H210 V124" stroke="var(--accent-solid)" strokeWidth="3.2" />
           </g>
         </svg>
       );
 
     case 'loan-approval':
-      // Decision tree branching into feature-weighted approval threshold gate
+      // Application sheet feeding two equal-weight classifier branches (no approval verdict or stamp)
       return (
         <svg
           viewBox="0 0 320 200"
@@ -247,32 +319,47 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            {/* Root applicant node */}
-            <rect x="134" y="28" width="52" height="28" fill="var(--bg-card)" />
-            <line x1="160" y1="56" x2="160" y2="76" stroke="var(--accent)" />
-            <path d="M88 94 V76 H232 V94" strokeOpacity="0.6" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Hard shadow under application sheet */}
+            <rect x="44" y="56" width="68" height="92" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            {/* Small application sheet */}
+            <rect x="38" y="50" width="68" height="92" fill="var(--bg-card)" />
+            <line x1="50" y1="68" x2="94" y2="68" strokeWidth="2.6" />
+            <line x1="50" y1="84" x2="88" y2="84" strokeOpacity="0.55" />
+            <line x1="50" y1="98" x2="92" y2="98" strokeOpacity="0.55" />
+            <line x1="50" y1="112" x2="82" y2="112" strokeOpacity="0.4" />
+            <rect x="50" y="124" width="24" height="8" fill="var(--accent-soft)" stroke="var(--accent-solid)" strokeWidth="1.5" />
 
-            {/* Split decision branches */}
-            <rect x="62" y="94" width="52" height="26" fill="var(--bg-card)" />
-            <rect x="206" y="94" width="52" height="26" fill="var(--bg-card)" stroke="var(--accent)" />
+            {/* Equal-weight symmetrical classifier split */}
+            <line x1="106" y1="96" x2="146" y2="96" stroke="var(--accent-solid)" strokeWidth="2.4" />
+            <circle cx="146" cy="96" r="6" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <path d="M152 96 H172 V54 H196" strokeWidth="2.2" />
+            <path d="M172 96 V138 H196" strokeWidth="2.2" />
 
-            <path d="M88 120 V142 H60" strokeOpacity="0.4" strokeDasharray="3 3" />
-            <path d="M88 120 V142 H116" strokeOpacity="0.4" strokeDasharray="3 3" />
-            <path d="M232 120 V142 H204" strokeOpacity="0.55" />
-            <path d="M232 120 V142 H260" stroke="var(--accent)" strokeWidth="2.4" />
+            {/* Classifier Branch A (equal weight) */}
+            <rect x="196" y="34" width="84" height="40" fill="var(--bg-card)" />
+            <circle cx="212" cy="54" r="5" fill="none" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <line x1="226" y1="48" x2="266" y2="48" strokeOpacity="0.7" />
+            <line x1="226" y1="60" x2="254" y2="60" strokeOpacity="0.4" />
 
-            {/* Leaf threshold nodes */}
-            <circle cx="60" cy="152" r="10" fill="var(--bg-card)" />
-            <circle cx="116" cy="152" r="10" fill="var(--bg-card)" />
-            <circle cx="204" cy="152" r="10" fill="var(--bg-card)" />
-            <rect x="248" y="140" width="24" height="24" fill="var(--accent)" stroke="var(--bg-card)" strokeWidth="2" />
+            {/* Secondary symmetrical leaf ticks */}
+            <line x1="280" y1="44" x2="292" y2="44" strokeOpacity="0.45" />
+            <line x1="280" y1="64" x2="292" y2="64" strokeOpacity="0.45" />
+
+            {/* Classifier Branch B (equal weight) */}
+            <rect x="196" y="118" width="84" height="40" fill="var(--bg-card)" />
+            <circle cx="212" cy="138" r="5" fill="none" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <line x1="226" y1="132" x2="266" y2="132" strokeOpacity="0.7" />
+            <line x1="226" y1="144" x2="254" y2="144" strokeOpacity="0.4" />
+
+            <line x1="280" y1="128" x2="292" y2="128" strokeOpacity="0.45" />
+            <line x1="280" y1="148" x2="292" y2="148" strokeOpacity="0.45" />
           </g>
         </svg>
       );
 
     case 'food-calorie':
-      // Vision segmentation bounding reticle with plate geometry & convolution grid
+      // Overhead plate inside a clean viewfinder with a small side reference tag (no macro chart or numbers)
       return (
         <svg
           viewBox="0 0 320 200"
@@ -280,31 +367,57 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            {/* Plate & segmented meal regions */}
-            <circle cx="118" cy="100" r="56" fill="var(--bg-card)" />
-            <circle cx="118" cy="100" r="38" strokeOpacity="0.35" strokeDasharray="4 3" />
-            <path d="M118 62 A38 38 0 0 1 156 100 L118 100 Z" fill="var(--accent)" fillOpacity="0.18" stroke="var(--accent)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Viewfinder brackets */}
+            <path d="M72 52 V32 H92" stroke="var(--accent-solid)" strokeWidth="3" />
+            <path d="M180 32 H200 V52" stroke="var(--accent-solid)" strokeWidth="3" />
+            <path d="M72 148 V168 H92" stroke="var(--accent-solid)" strokeWidth="3" />
+            <path d="M180 168 H200 V148" stroke="var(--accent-solid)" strokeWidth="3" />
 
-            {/* Object detection bracket */}
-            <path d="M52 54 V36 H70" stroke="var(--accent)" strokeWidth="2.4" />
-            <path d="M166 36 H184 V54" stroke="var(--accent)" strokeWidth="2.4" />
-            <path d="M52 146 V164 H70" stroke="var(--accent)" strokeWidth="2.4" />
-            <path d="M166 164 H184 V146" stroke="var(--accent)" strokeWidth="2.4" />
+            {/* Overhead plate shadow & rim */}
+            <circle cx="141" cy="105" r="52" fill="currentColor" fillOpacity="0.1" stroke="none" />
+            <circle cx="136" cy="100" r="52" fill="var(--bg-card)" strokeWidth="2.4" />
+            <circle cx="136" cy="100" r="39" strokeOpacity="0.35" />
 
-            {/* Feature extraction tile matrix */}
-            <path d="M184 100 H212" stroke="var(--accent)" strokeDasharray="3 3" />
-            <rect x="212" y="56" width="68" height="88" fill="var(--bg-card)" />
-            <line x1="212" y1="85" x2="280" y2="85" strokeOpacity="0.35" />
-            <line x1="212" y1="115" x2="280" y2="115" strokeOpacity="0.35" />
-            <line x1="246" y1="56" x2="246" y2="144" strokeOpacity="0.35" />
-            <rect x="246" y="56" width="34" height="29" fill="var(--accent)" fillOpacity="0.24" stroke="var(--accent)" />
+            {/* Stylized meal arrangement: top-left entree ellipse, right grain scoop, bottom-left herb leaf */}
+            <rect
+              x="105"
+              y="74"
+              width="32"
+              height="22"
+              rx="11"
+              fill="var(--accent-soft)"
+              stroke="var(--accent-solid)"
+              strokeWidth="2"
+            />
+            <line x1="113" y1="82" x2="127" y2="82" stroke="var(--accent-solid)" strokeWidth="1.8" strokeOpacity="0.7" />
+            <line x1="115" y1="88" x2="129" y2="88" stroke="var(--accent-solid)" strokeWidth="1.8" strokeOpacity="0.55" />
+
+            <circle cx="150" cy="108" r="16" fill="var(--bg-surface)" stroke="currentColor" strokeWidth="2" />
+            <line x1="143" y1="104" x2="155" y2="104" strokeOpacity="0.4" strokeWidth="1.8" />
+            <line x1="144" y1="111" x2="156" y2="111" strokeOpacity="0.4" strokeWidth="1.8" />
+
+            <path
+              d="M110 120 C110 109, 121 106, 128 112 C126 122, 118 126, 110 120 Z"
+              fill="currentColor"
+              fillOpacity="0.18"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            />
+
+            {/* Side reference lookup tag */}
+            <line x1="202" y1="88" x2="220" y2="88" stroke="var(--accent-solid)" strokeWidth="2" strokeDasharray="3 3" />
+            <path d="M224 68 H274 V116 H224 L214 92 Z" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            <path d="M220 64 H270 V112 H220 L210 88 Z" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <circle cx="222" cy="88" r="3.5" fill="var(--accent-solid)" stroke="none" />
+            <line x1="234" y1="82" x2="260" y2="82" strokeWidth="2.4" />
+            <line x1="234" y1="96" x2="254" y2="96" strokeOpacity="0.5" />
           </g>
         </svg>
       );
 
     case 'event-platform':
-      // Event discovery catalog branching via Clerk auth into direct MongoDB free booking or Stripe Checkout webhook flow
+      // Horizontal perforated admission ticket with calendar glyph and registration stub (distinct from vertical receipt)
       return (
         <svg
           viewBox="0 0 320 200"
@@ -312,40 +425,52 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-            {/* Event catalog & calendar card */}
-            <rect x="30" y="48" width="78" height="104" fill="var(--bg-card)" />
-            <rect x="30" y="48" width="78" height="22" fill="var(--accent)" fillOpacity="0.2" stroke="var(--accent)" />
-            <line x1="42" y1="88" x2="96" y2="88" strokeOpacity="0.65" />
-            <line x1="42" y1="104" x2="88" y2="104" strokeOpacity="0.45" />
-            <rect x="42" y="120" width="46" height="16" fill="var(--bg-surface)" stroke="var(--accent)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Hard shadow */}
+            <path
+              d="M42 54 H210 A8 8 0 0 0 226 54 H286 V90 A12 12 0 0 0 286 114 V154 H226 A8 8 0 0 0 210 154 H42 V114 A12 12 0 0 0 42 90 Z"
+              fill="currentColor"
+              fillOpacity="0.12"
+              stroke="none"
+            />
+            {/* Horizontal notched ticket body */}
+            <path
+              d="M36 48 H204 A8 8 0 0 0 220 48 H280 V84 A12 12 0 0 0 280 108 V148 H220 A8 8 0 0 0 204 148 H36 V108 A12 12 0 0 0 36 84 Z"
+              fill="var(--bg-card)"
+              strokeWidth="2.4"
+            />
 
-            {/* Clerk auth & registration API hub */}
-            <path d="M108 100 H144" stroke="var(--accent)" strokeWidth="2.4" />
-            <rect x="144" y="78" width="38" height="44" fill="var(--bg-card)" stroke="var(--accent)" />
-            <circle cx="163" cy="94" r="6" />
-            <path d="M153 112 C153 105, 173 105, 173 112" />
+            {/* Perforation divider */}
+            <line x1="212" y1="60" x2="212" y2="136" strokeOpacity="0.5" strokeDasharray="5 5" />
 
-            {/* Branching free vs paid checkout flows */}
-            <path d="M182 90 H206 V58 H214" strokeOpacity="0.6" />
-            <path d="M182 110 H206 V142 H214" stroke="var(--accent)" strokeWidth="2.2" />
+            {/* Calendar glyph on main ticket body */}
+            <rect x="60" y="72" width="52" height="52" fill="var(--bg-surface)" stroke="currentColor" strokeWidth="2" />
+            <rect x="60" y="72" width="52" height="14" fill="var(--accent-solid)" stroke="currentColor" strokeWidth="1.8" />
+            <line x1="74" y1="64" x2="74" y2="75" strokeWidth="2.8" />
+            <line x1="98" y1="64" x2="98" y2="75" strokeWidth="2.8" />
+            {/* Minimal calendar grid dots (no fake dates) */}
+            <rect x="70" y="96" width="6" height="6" fill="currentColor" fillOpacity="0.45" stroke="none" />
+            <rect x="83" y="96" width="6" height="6" fill="var(--accent-solid)" stroke="none" />
+            <rect x="96" y="96" width="6" height="6" fill="currentColor" fillOpacity="0.45" stroke="none" />
+            <rect x="70" y="109" width="6" height="6" fill="currentColor" fillOpacity="0.45" stroke="none" />
+            <rect x="83" y="109" width="6" height="6" fill="currentColor" fillOpacity="0.45" stroke="none" />
 
-            {/* Free booking -> MongoDB */}
-            <rect x="214" y="38" width="76" height="44" fill="var(--bg-card)" />
-            <line x1="226" y1="54" x2="274" y2="54" strokeOpacity="0.65" />
-            <line x1="226" y1="68" x2="262" y2="68" strokeOpacity="0.4" />
+            {/* Event title/details abstract bars */}
+            <line x1="128" y1="82" x2="192" y2="82" strokeWidth="3" />
+            <line x1="128" y1="98" x2="180" y2="98" strokeOpacity="0.6" />
+            <line x1="128" y1="112" x2="168" y2="112" strokeOpacity="0.4" />
 
-            {/* Stripe Checkout -> Webhook -> MongoDB */}
-            <rect x="214" y="114" width="76" height="52" fill="var(--bg-card)" stroke="var(--accent)" />
-            <rect x="226" y="126" width="30" height="8" fill="var(--accent)" stroke="none" />
-            <line x1="226" y1="146" x2="276" y2="146" strokeOpacity="0.55" />
-            <path d="M266 126 L271 131 L280 122" stroke="var(--accent)" strokeWidth="2.2" />
+            {/* Registration stub (no QR, no fake payment text) */}
+            <circle cx="248" cy="82" r="10" fill="var(--accent-soft)" stroke="var(--accent-solid)" strokeWidth="2" />
+            <path d="M243 82 L247 86 L254 78" stroke="var(--accent-solid)" strokeWidth="2.2" />
+            <line x1="228" y1="108" x2="266" y2="108" strokeOpacity="0.65" />
+            <line x1="234" y1="120" x2="260" y2="120" strokeOpacity="0.4" />
           </g>
         </svg>
       );
 
     case 'supply-chain':
-      // 3-panel Power BI analytical dashboard wireframe (KPIs, sales bar chart, late delivery comparison)
+      // Three offset report sheets with a simple bar chart and illustrative region markers on the top sheet
       return (
         <svg
           viewBox="0 0 320 200"
@@ -353,33 +478,35 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-            {/* Report outer frame */}
-            <rect x="34" y="32" width="252" height="136" fill="var(--bg-card)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter">
+            {/* Rear sheet 3 (furthest offset) */}
+            <rect x="84" y="22" width="184" height="114" fill="var(--bg-surface)" strokeOpacity="0.45" />
+            {/* Middle sheet 2 */}
+            <rect x="68" y="38" width="184" height="114" fill="var(--bg-card)" strokeOpacity="0.7" />
 
-            {/* Top KPI strip (3 cards) */}
-            <rect x="46" y="44" width="72" height="28" fill="var(--bg-surface)" stroke="var(--accent)" />
-            <line x1="54" y1="58" x2="96" y2="58" stroke="var(--accent)" strokeWidth="2.6" />
+            {/* Hard shadow behind top sheet */}
+            <rect x="58" y="60" width="184" height="114" fill="currentColor" fillOpacity="0.12" stroke="none" />
+            {/* Top primary report sheet */}
+            <rect x="52" y="54" width="184" height="114" fill="var(--bg-card)" strokeWidth="2.4" />
 
-            <rect x="124" y="44" width="72" height="28" fill="var(--bg-surface)" />
-            <line x1="132" y1="58" x2="178" y2="58" strokeOpacity="0.65" strokeWidth="2.4" />
+            {/* Simple sheet header bar */}
+            <line x1="68" y1="72" x2="128" y2="72" strokeWidth="3" />
+            <line x1="68" y1="82" x2="220" y2="82" strokeOpacity="0.25" />
 
-            <rect x="202" y="44" width="72" height="28" fill="var(--bg-surface)" />
-            <line x1="210" y1="58" x2="256" y2="58" strokeOpacity="0.65" strokeWidth="2.4" />
+            {/* Simple illustrative bar chart (left) */}
+            <line x1="68" y1="146" x2="146" y2="146" strokeOpacity="0.5" />
+            <rect x="74" y="122" width="14" height="24" fill="currentColor" fillOpacity="0.35" stroke="none" />
+            <rect x="94" y="108" width="14" height="38" fill="var(--accent-solid)" stroke="none" />
+            <rect x="114" y="116" width="14" height="30" fill="currentColor" fillOpacity="0.55" stroke="none" />
+            <rect x="134" y="96" width="14" height="50" fill="var(--accent-solid)" fillOpacity="0.85" stroke="none" />
 
-            {/* Bottom-left bar chart panel (Sales & Profitability) */}
-            <rect x="46" y="82" width="130" height="74" fill="var(--bg-surface)" />
-            <rect x="60" y="122" width="16" height="24" fill="var(--accent)" stroke="none" />
-            <rect x="84" y="108" width="16" height="38" fill="currentColor" fillOpacity="0.6" stroke="none" />
-            <rect x="108" y="96" width="16" height="50" fill="var(--accent)" stroke="none" />
-            <rect x="132" y="114" width="16" height="32" fill="currentColor" fillOpacity="0.45" stroke="none" />
-            <line x1="54" y1="146" x2="164" y2="146" strokeOpacity="0.55" />
-
-            {/* Bottom-right horizontal delay breakdown panel */}
-            <rect x="184" y="82" width="90" height="74" fill="var(--bg-surface)" />
-            <line x1="194" y1="98" x2="260" y2="98" stroke="var(--accent)" strokeWidth="3.5" />
-            <line x1="194" y1="116" x2="242" y2="116" strokeOpacity="0.65" strokeWidth="3.5" />
-            <line x1="194" y1="134" x2="254" y2="134" strokeOpacity="0.45" strokeWidth="3.5" />
+            {/* Divider & illustrative region markers (right) */}
+            <line x1="160" y1="92" x2="160" y2="150" strokeOpacity="0.25" />
+            <path d="M178 106 C192 98, 206 110, 212 126" strokeOpacity="0.35" strokeDasharray="3 3" />
+            <path d="M178 136 C194 142, 204 134, 212 126" strokeOpacity="0.35" strokeDasharray="3 3" />
+            <circle cx="178" cy="106" r="6" fill="var(--accent-solid)" stroke="var(--bg-card)" strokeWidth="1.5" />
+            <circle cx="212" cy="126" r="6" fill="var(--bg-card)" stroke="currentColor" strokeWidth="2" />
+            <circle cx="178" cy="136" r="5" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2" />
           </g>
         </svg>
       );
@@ -393,15 +520,15 @@ const renderProjectMotif = (project: ProjectItem): React.ReactNode => {
           aria-hidden="true"
           focusable="false"
         >
-          <g fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="44" y="44" width="96" height="112" fill="var(--bg-card)" />
-            <line x1="60" y1="68" x2="124" y2="68" strokeOpacity="0.6" />
-            <line x1="60" y1="88" x2="116" y2="88" strokeOpacity="0.4" />
-            <rect x="60" y="108" width="44" height="24" fill="var(--accent)" fillOpacity="0.2" stroke="var(--accent)" />
-            <path d="M140 100 H188" stroke="var(--accent)" strokeDasharray="4 3" />
-            <rect x="188" y="60" width="88" height="80" fill="var(--bg-card)" stroke="var(--accent)" />
-            <circle cx="232" cy="100" r="18" strokeOpacity="0.5" />
-            <circle cx="232" cy="100" r="6" fill="var(--accent)" stroke="none" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.2">
+            <rect x="48" y="46" width="96" height="112" fill="var(--bg-card)" />
+            <line x1="64" y1="70" x2="128" y2="70" strokeOpacity="0.6" />
+            <line x1="64" y1="90" x2="120" y2="90" strokeOpacity="0.4" />
+            <rect x="64" y="110" width="44" height="24" fill="var(--accent-soft)" stroke="var(--accent-solid)" />
+            <path d="M144 102 H190" stroke="var(--accent-solid)" strokeDasharray="4 3" />
+            <rect x="190" y="62" width="84" height="80" fill="var(--bg-card)" stroke="var(--accent-solid)" />
+            <circle cx="232" cy="102" r="18" strokeOpacity="0.5" />
+            <circle cx="232" cy="102" r="6" fill="var(--accent-solid)" stroke="none" />
           </g>
         </svg>
       );

@@ -55,41 +55,85 @@ async function startServer() {
     });
   });
 
-  // Cached GitHub contributions storage
-  let contributionsCache: { data: any; timestamp: number } | null = null;
+  // Cached GitHub contributions storage (per lowercase username)
+  const contributionsCache = new Map<string, { data: any; timestamp: number }>();
+  const contributionsCooldown = new Map<string, number>();
   const CONTRIBUTIONS_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+  const GITHUB_USERNAME_REGEX = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-  // GET /api/github-contributions - Retrieve exact GitHub contribution graph for user
+  // GET /api/github-contributions - Retrieve GitHub contribution calendar for user
   app.get('/api/github-contributions', async (req, res) => {
-    const username = (req.query.username as string) || 'YogananthJ';
+    const rawUsername = typeof req.query.username === 'string' ? req.query.username.trim() : 'YogananthJ';
+    if (!GITHUB_USERNAME_REGEX.test(rawUsername)) {
+      return res.status(400).json({ success: false, message: 'Invalid GitHub username' });
+    }
+    const cacheKey = rawUsername.toLowerCase();
     const force = req.query.force === 'true';
+    const now = Date.now();
+    const cachedEntry = contributionsCache.get(cacheKey) || null;
 
-    if (!force && contributionsCache && Date.now() - contributionsCache.timestamp < CONTRIBUTIONS_CACHE_DURATION) {
-      return res.json(contributionsCache.data);
+    if (!force && cachedEntry && now - cachedEntry.timestamp < CONTRIBUTIONS_CACHE_DURATION) {
+      return res.json(cachedEntry.data);
+    }
+
+    const cooldownUntil = contributionsCooldown.get(cacheKey) || 0;
+    if (cooldownUntil > now) {
+      const retryAfterSec = Math.max(1, Math.ceil((cooldownUntil - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      if (cachedEntry) {
+        return res.json({ ...cachedEntry.data, stale: true, retryAfterSec });
+      }
+      return res.status(429).json({ success: false, message: 'Upstream contribution provider cooldown active', retryAfterSec });
     }
 
     try {
-      const upstreamRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
-        headers: { Accept: 'application/json' },
-      });
-      if (upstreamRes.ok) {
+      const upstreamRes = await fetch(
+        `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(rawUsername)}?y=last`,
+        {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+
+      if (upstreamRes.status === 429 || upstreamRes.status === 403) {
+        const retryAfterHeader = upstreamRes.headers.get('retry-after');
+        let waitMs = 60_000;
+        if (retryAfterHeader && /^\d+$/.test(retryAfterHeader.trim())) {
+          waitMs = Math.max(1000, Number(retryAfterHeader.trim()) * 1000);
+        }
+        contributionsCooldown.set(cacheKey, Date.now() + waitMs);
+        res.setHeader('Retry-After', String(Math.ceil(waitMs / 1000)));
+        if (cachedEntry) {
+          return res.json({ ...cachedEntry.data, stale: true, upstreamStatus: upstreamRes.status });
+        }
+        return res.status(upstreamRes.status).json({
+          success: false,
+          message: 'Upstream contribution provider limited requests',
+        });
+      }
+
+      const contentType = upstreamRes.headers.get('content-type') || '';
+      if (upstreamRes.ok && contentType.includes('application/json')) {
         const upstreamData = await upstreamRes.json();
-        const payload = {
-          success: true,
-          totalContributions: upstreamData.total?.lastYear ?? 0,
-          contributions: upstreamData.contributions ?? [],
-          source: 'github-contributions-api',
-          fetchedAt: new Date().toISOString(),
-        };
-        contributionsCache = { data: payload, timestamp: Date.now() };
-        return res.json(payload);
+        if (Array.isArray(upstreamData?.contributions) && upstreamData.contributions.length > 0) {
+          const payload = {
+            success: true,
+            totalContributions: typeof upstreamData.total?.lastYear === 'number' ? upstreamData.total.lastYear : null,
+            contributions: upstreamData.contributions,
+            source: 'github-contributions-api',
+            fetchedAt: new Date().toISOString(),
+          };
+          contributionsCache.set(cacheKey, { data: payload, timestamp: Date.now() });
+          contributionsCooldown.delete(cacheKey);
+          return res.json(payload);
+        }
       }
     } catch (err) {
       console.error('Upstream contributions API fetch failed:', err);
     }
 
-    if (contributionsCache) {
-      return res.json({ ...contributionsCache.data, stale: true });
+    if (cachedEntry) {
+      return res.json({ ...cachedEntry.data, stale: true });
     }
 
     return res.status(502).json({ success: false, message: 'Unable to fetch GitHub contribution history' });

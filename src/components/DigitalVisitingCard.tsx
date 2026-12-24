@@ -871,15 +871,16 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             {/* 1. COMPACT HEADER: Status Ping + ID + IN-CARD CONTROLS              */}
             {/* Elevated z-50 stacking context ensures dropdown overlays body       */}
             {/* ------------------------------------------------------------------- */}
-            <div className="relative z-50 flex items-center justify-between border-b border-white/10 pb-2 mb-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 relative">
+            <div className="relative z-50 flex items-center justify-between gap-1.5 border-b border-white/10 pb-2 mb-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <span className="flex h-2 w-2 relative shrink-0">
                   <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                 </span>
-                <span className="font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-rose-500" />
-                  <span>DIGITAL VISITING CARD</span>
+                <span className="font-mono text-[8.5px] sm:text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1 sm:gap-1.5 whitespace-nowrap min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <span className="hidden min-[380px]:inline">DIGITAL VISITING CARD</span>
+                  <span className="min-[380px]:hidden">V-CARD</span>
                 </span>
                 <span className="hidden sm:inline px-1.5 py-0.2 rounded-xs bg-white/5 border border-white/10 font-mono text-[8px] text-white/60">
                   ID: YJ-AIML-882
@@ -897,7 +898,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                     e.stopPropagation();
                     handleToggleFlip(true);
                   }}
-                  className="relative z-10 flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 rounded-xs font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase transition-colors cursor-pointer"
+                  className="relative z-10 flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 rounded-xs font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Click to flip back to photo cover [Shortcut: F]"
                 >
                   <RotateCw className="w-3 h-3" />
@@ -1064,11 +1065,11 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             <div className="relative z-10 flex-1 grid grid-cols-12 gap-3 sm:gap-4 items-center py-0.5">
               {/* Left Column (Col 7): Identity, Avatar Thumbnail, Degree & Status */}
               <div className="col-span-7 flex flex-col justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
                   {/* Clean Avatar Thumbnail (Lazy-Loaded via IntersectionObserver + CSS Placeholder) */}
                   <div
                     ref={backAvatar.containerRef}
-                    className="relative w-13 h-13 sm:w-15 sm:h-15 rounded-md border-2 border-rose-500 bg-white p-0.5 shrink-0 overflow-hidden shadow-sm flex items-center justify-center"
+                    className="relative w-11 h-11 sm:w-15 sm:h-15 rounded-md border-2 border-rose-500 bg-white p-0.5 shrink-0 overflow-hidden shadow-sm flex items-center justify-center"
                   >
                     {!backAvatar.hasError && (
                       <div
@@ -1110,18 +1111,18 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <h2 className="font-display text-base sm:text-lg md:text-xl font-black text-white tracking-tight leading-tight truncate">
+                  <div className="min-w-0 w-full sm:flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                      <h2 className="font-display text-[15px] sm:text-lg md:text-xl font-black text-white tracking-tight leading-tight whitespace-nowrap sm:truncate">
                         Yogananth J
                       </h2>
                       <span title="AI Application Developer">
                         <CheckCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 font-mono text-[8.5px] sm:text-[9.5px] font-bold text-rose-400 uppercase tracking-tight mt-0.5">
-                      <Cpu className="w-3 h-3 text-rose-500 shrink-0" />
-                      <span className="truncate">AI Engineer · Full-Stack Developer</span>
+                    <div className="flex items-start sm:items-center gap-1 font-mono text-[8px] sm:text-[9.5px] font-bold text-rose-400 uppercase tracking-tight leading-tight mt-0.5">
+                      <Cpu className="w-3 h-3 text-rose-500 shrink-0 mt-[1px] sm:mt-0" />
+                      <span className="sm:truncate">AI Engineer · Full-Stack Developer</span>
                     </div>
                   </div>
                 </div>
@@ -1210,7 +1211,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                 </div>
 
                 {/* Portfolio QR Code + Quick vCard Download */}
-                <div className="flex items-center justify-between gap-1.5 bg-black/40 border border-white/10 rounded-xs p-1">
+                <div className="flex flex-col min-[360px]:flex-row items-center justify-between gap-1.5 bg-black/40 border border-white/10 rounded-xs p-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className="p-0.5 bg-white rounded-xs shrink-0 shadow-xs">
                       {qrCodeUrl ? (
@@ -1229,7 +1230,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                         </div>
                       )}
                     </div>
-                    <div className="flex flex-col text-left min-w-0">
+                    <div className="hidden min-[360px]:flex flex-col text-left min-w-0">
                       <span className="font-mono text-[6.5px] sm:text-[7px] uppercase tracking-wider text-white/90 font-bold truncate">
                         SCAN PORTFOLIO
                       </span>
@@ -1260,15 +1261,16 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             {/* ------------------------------------------------------------------- */}
             {/* 3. FOOTER BAR INSIDE BACK CARD                                      */}
             {/* ------------------------------------------------------------------- */}
-            <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-1.5 font-mono text-[7px] sm:text-[7.5px] text-white/50">
-              <span className="truncate">RFC 6350 COMPLIANT · CLICK ANYWHERE TO FLIP</span>
+            <div className="relative z-10 flex items-center justify-between gap-2 border-t border-white/10 pt-1.5 font-mono text-[7px] sm:text-[7.5px] text-white/50">
+              <span className="truncate hidden min-[380px]:inline">RFC 6350 COMPLIANT · CLICK ANYWHERE TO FLIP</span>
+              <span className="truncate min-[380px]:hidden">CLICK TO FLIP</span>
               <a
                 href="https://iam-mjyogananth.pages.dev"
                 target="_blank"
                 rel="noopener noreferrer"
                 tabIndex={!isFlipped ? -1 : 0}
                 onClick={(e) => e.stopPropagation()}
-                className="text-rose-400 hover:text-rose-300 font-bold tracking-wider uppercase transition-colors"
+                className="text-rose-400 hover:text-rose-300 font-bold tracking-wider uppercase transition-colors whitespace-nowrap shrink-0"
               >
                 iam-mjyogananth.pages.dev
               </a>

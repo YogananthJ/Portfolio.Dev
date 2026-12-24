@@ -25,141 +25,149 @@ export const ProjectCompactMotif: React.FC<ProjectCompactMotifProps> = ({ projec
   const renderGlyph = (): React.ReactNode => {
     switch (projectId) {
       case 'vibeathon-restaurant':
-        // Compact QR table order node routing into real-time Kitchen Display columns
+        // Vertical serrated order ticket with preparation check
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <rect x="10" y="14" width="22" height="22" fill="var(--bg-card)" />
-            <rect x="15" y="19" width="6" height="6" fill="var(--accent-solid)" stroke="none" />
-            <rect x="24" y="28" width="4" height="4" fill="currentColor" stroke="none" />
-            <path d="M32 25 H46" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <rect x="46" y="11" width="26" height="38" fill="var(--bg-card)" stroke="var(--accent-solid)" />
-            <line x1="52" y1="21" x2="66" y2="21" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <line x1="52" y1="30" x2="66" y2="30" strokeOpacity="0.65" />
-            <line x1="52" y1="39" x2="62" y2="39" strokeOpacity="0.5" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <path
+              d="M24 6 L30 12 L36 6 L42 12 L48 6 L54 12 L60 6 V54 L54 48 L48 54 L42 48 L36 54 L30 48 L24 54 Z"
+              fill="var(--bg-card)"
+            />
+            <line x1="33" y1="20" x2="51" y2="20" strokeOpacity="0.65" strokeWidth="2.6" />
+            <line x1="33" y1="29" x2="47" y2="29" strokeOpacity="0.45" strokeWidth="2.6" />
+            <path d="M34 40 L40 45 L51 34" stroke="var(--accent-solid)" strokeWidth="3.2" />
           </g>
         );
 
       case 'cognitive-ai':
-        // Compact speech bubble containing expressive 3-bar pulse waveform
+        // Speech bubble with clean spaced pause mark
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <path
-              d="M14 12 H70 V42 H36 L22 51 V42 H14 Z"
-              fill="var(--bg-card)"
-            />
-            <line x1="28" y1="22" x2="28" y2="32" strokeWidth="3" />
-            <line x1="42" y1="17" x2="42" y2="37" stroke="var(--accent-solid)" strokeWidth="3.4" />
-            <line x1="56" y1="21" x2="56" y2="33" stroke="var(--accent-solid)" strokeWidth="3" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <path d="M14 11 H70 V42 H36 L22 52 V42 H14 Z" fill="var(--bg-card)" />
+            <line x1="36" y1="20" x2="36" y2="33" stroke="var(--accent-solid)" strokeWidth="4.2" />
+            <line x1="48" y1="20" x2="48" y2="33" stroke="var(--accent-solid)" strokeWidth="4.2" />
           </g>
         );
 
       case 'careerpilot-ai':
-        // Three ascending milestone points connected by a clear directional path
+        // Forked path converging onto a milestone flag
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <path d="M18 44 L42 30 L64 16" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <path d="M55 15 H66 V26" stroke="var(--accent-solid)" strokeWidth="2.6" />
-            <circle cx="18" cy="44" r="5.5" fill="var(--bg-card)" />
-            <circle cx="42" cy="30" r="5.5" fill="var(--bg-card)" />
-            <circle cx="64" cy="16" r="6" fill="var(--accent-solid)" stroke="var(--bg-card)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <path d="M12 40 C26 40, 26 26, 46 26" strokeOpacity="0.4" strokeDasharray="4 4" />
+            <path d="M12 40 H30 L42 30 H56" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <circle cx="12" cy="40" r="4.5" fill="var(--bg-card)" />
+            <line x1="56" y1="48" x2="56" y2="10" strokeWidth="3" />
+            <path d="M56 10 H74 L68 18 L74 26 H56 Z" fill="var(--accent-solid)" stroke="currentColor" strokeWidth="2.2" />
           </g>
         );
 
       case 'pdf-rag':
-        // Document outline with integrated precision magnifying glass
+        // Stacked page silhouette with one underlined highlighted passage
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <path d="M14 10 H40 L48 18 V50 H14 Z" fill="var(--bg-card)" />
-            <rect x="20" y="25" width="20" height="7" fill="var(--accent-soft)" stroke="var(--accent-solid)" strokeWidth="2" />
-            <circle cx="56" cy="30" r="11" fill="var(--bg-card)" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <line x1="64" y1="38" x2="74" y2="48" stroke="var(--accent-solid)" strokeWidth="3.6" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <rect x="30" y="7" width="32" height="40" fill="var(--bg-card)" strokeOpacity="0.5" />
+            <path d="M20 13 H44 L52 21 V53 H20 Z" fill="var(--bg-card)" />
+            <line x1="28" y1="26" x2="44" y2="26" strokeOpacity="0.4" strokeWidth="2.4" />
+            <rect x="26" y="33" width="22" height="8" fill="var(--accent-soft)" stroke="none" />
+            <line x1="28" y1="39" x2="46" y2="39" stroke="var(--accent-solid)" strokeWidth="3" />
           </g>
         );
 
       case 'resume-parser':
-        // Single resume document transforming into structured JSON schema fields
+        // Document sheet transforming into prominent JSON braces
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <rect x="10" y="12" width="24" height="36" fill="var(--bg-card)" />
-            <line x1="15" y1="20" x2="28" y2="20" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <line x1="15" y1="29" x2="29" y2="29" strokeOpacity="0.65" />
-            <line x1="15" y1="38" x2="26" y2="38" strokeOpacity="0.5" />
-            <path d="M34 30 H48" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <path d="M43 25 L49 30 L43 35" stroke="var(--accent-solid)" strokeWidth="2.4" />
-            <rect x="50" y="12" width="24" height="36" fill="var(--bg-card)" stroke="var(--accent-solid)" />
-            <path d="M58 21 C55 21, 55 27, 53 30 C55 33, 55 39, 58 39" stroke="var(--accent-solid)" strokeWidth="2.2" />
-            <path d="M66 21 C69 21, 69 27, 71 30 C69 33, 69 39, 66 39" stroke="var(--accent-solid)" strokeWidth="2.2" />
-            <line x1="59" y1="30" x2="65" y2="30" strokeOpacity="0.75" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <rect x="10" y="10" width="24" height="40" fill="var(--bg-card)" />
+            <line x1="15" y1="19" x2="29" y2="19" strokeWidth="2.8" />
+            <line x1="15" y1="29" x2="27" y2="29" strokeOpacity="0.55" />
+            <line x1="15" y1="39" x2="25" y2="39" strokeOpacity="0.4" />
+            <path d="M36 30 H45" stroke="var(--accent-solid)" strokeWidth="2.8" />
+            <path
+              d="M57 12 C51 12, 51 24, 46 30 C51 36, 51 48, 57 48"
+              stroke="var(--accent-solid)"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+            />
+            <path
+              d="M67 12 C73 12, 73 24, 78 30 C73 36, 73 48, 67 48"
+              stroke="var(--accent-solid)"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+            />
           </g>
         );
 
       case 'wildfire-detection':
-        // Simplified contour ring & reticle around prominent hotspot core
+        // Stylized flame inside four corner brackets
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <circle cx="42" cy="30" r="19" strokeOpacity="0.45" strokeDasharray="5 4" />
-            <circle cx="42" cy="30" r="11" stroke="var(--accent-solid)" strokeWidth="2.6" />
-            <circle cx="42" cy="30" r="5.5" fill="var(--accent-solid)" stroke="none" />
-            <path d="M18 16 V10 H24" strokeWidth="2.4" />
-            <path d="M60 10 H66 V16" strokeWidth="2.4" />
-            <path d="M18 44 V50 H24" strokeWidth="2.4" />
-            <path d="M60 50 H66 V44" strokeWidth="2.4" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <path d="M16 20 V9 H27" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M57 9 H68 V20" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M16 40 V51 H27" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M57 51 H68 V40" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path
+              d="M42 15 C49 23, 54 30, 52 38 C51 44, 46 47, 42 47 C36 47, 32 42, 33 36 C34 31, 36 28, 38 26 C38 30, 40 31, 41 31 C40 24, 40 19, 42 15 Z"
+              fill="var(--accent-solid)"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
           </g>
         );
 
       case 'loan-approval':
-        // Simplified branching decision tree
+        // Application sheet feeding equal-weight symmetrical classifier branches
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <rect x="33" y="9" width="18" height="12" fill="var(--bg-card)" />
-            <line x1="42" y1="21" x2="42" y2="30" />
-            <path d="M22 40 V30 H62 V40" />
-            <line x1="42" y1="30" x2="62" y2="30" stroke="var(--accent-solid)" />
-            <line x1="62" y1="30" x2="62" y2="40" stroke="var(--accent-solid)" />
-            <circle cx="22" cy="45" r="6" fill="var(--bg-card)" />
-            <rect x="55" y="39" width="14" height="14" fill="var(--accent-solid)" stroke="var(--bg-card)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <rect x="10" y="14" width="22" height="32" fill="var(--bg-card)" />
+            <line x1="15" y1="24" x2="27" y2="24" strokeOpacity="0.65" />
+            <line x1="15" y1="34" x2="25" y2="34" strokeOpacity="0.4" />
+            <path d="M32 30 H44" stroke="var(--accent-solid)" strokeWidth="2.8" />
+            <path d="M44 18 V42" strokeWidth="2.6" />
+            <line x1="44" y1="18" x2="54" y2="18" />
+            <line x1="44" y1="42" x2="54" y2="42" />
+            <rect x="54" y="11" width="18" height="14" fill="var(--bg-card)" stroke="var(--accent-solid)" />
+            <rect x="54" y="35" width="18" height="14" fill="var(--bg-card)" stroke="var(--accent-solid)" />
           </g>
         );
 
       case 'food-calorie':
-        // Circular plate silhouette divided into segmented meal wedges
+        // Overhead plate framed inside viewfinder corners
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <circle cx="42" cy="30" r="20" fill="var(--bg-card)" />
-            <path
-              d="M42 15 A15 15 0 0 1 57 30 L42 30 Z"
-              fill="var(--accent-solid)"
-              stroke="var(--accent-solid)"
-            />
-            <line x1="42" y1="30" x2="29" y2="38" strokeOpacity="0.65" />
-            <line x1="42" y1="30" x2="42" y2="45" strokeOpacity="0.65" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <path d="M16 20 V9 H27" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M57 9 H68 V20" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M16 40 V51 H27" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <path d="M57 51 H68 V40" stroke="var(--accent-solid)" strokeWidth="3.2" />
+            <circle cx="42" cy="30" r="15" fill="var(--bg-card)" />
+            <rect x="33" y="22" width="11" height="7" rx="3.5" fill="var(--accent-solid)" stroke="none" />
+            <circle cx="47" cy="34" r="5" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="1.8" />
           </g>
         );
 
       case 'event-platform':
-        // Event discovery card flowing into dual free/Stripe registration endpoints
+        // Horizontal notched admission ticket with calendar glyph and registration stub
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <rect x="10" y="14" width="26" height="32" fill="var(--bg-card)" />
-            <line x1="10" y1="23" x2="36" y2="23" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <line x1="16" y1="32" x2="30" y2="32" strokeOpacity="0.65" />
-            <path d="M36 30 H48" stroke="var(--accent-solid)" strokeWidth="2.8" />
-            <path d="M48 19 V41" strokeOpacity="0.65" />
-            <rect x="48" y="12" width="24" height="14" fill="var(--bg-card)" />
-            <rect x="48" y="34" width="24" height="14" fill="var(--bg-card)" stroke="var(--accent-solid)" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <path
+              d="M8 14 H76 V25 A5 5 0 0 0 76 35 V46 H8 V35 A5 5 0 0 0 8 25 Z"
+              fill="var(--bg-card)"
+            />
+            <line x1="56" y1="18" x2="56" y2="42" strokeOpacity="0.5" strokeDasharray="4 4" />
+            <rect x="20" y="21" width="24" height="18" fill="var(--bg-surface)" stroke="currentColor" strokeWidth="2.2" />
+            <line x1="20" y1="27" x2="44" y2="27" stroke="var(--accent-solid)" strokeWidth="3.6" />
+            <circle cx="66" cy="30" r="3" fill="var(--accent-solid)" stroke="none" />
           </g>
         );
 
       case 'supply-chain':
-        // Compact 3-panel Power BI analytical report layout
+        // Offset report sheet with clean illustrative bar chart
         return (
-          <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter">
-            <rect x="10" y="11" width="64" height="38" fill="var(--bg-card)" />
-            <line x1="18" y1="20" x2="40" y2="20" stroke="var(--accent-solid)" strokeWidth="3" />
-            <rect x="18" y="32" width="8" height="11" fill="var(--accent-solid)" stroke="none" />
-            <rect x="31" y="27" width="8" height="16" fill="currentColor" fillOpacity="0.7" stroke="none" />
-            <rect x="44" y="22" width="8" height="21" fill="var(--accent-solid)" stroke="none" />
-            <rect x="57" y="29" width="8" height="14" fill="currentColor" fillOpacity="0.55" stroke="none" />
+          <g fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter">
+            <rect x="22" y="9" width="52" height="34" fill="var(--bg-surface)" strokeOpacity="0.5" />
+            <rect x="10" y="17" width="52" height="34" fill="var(--bg-card)" />
+            <rect x="20" y="34" width="7" height="10" fill="currentColor" fillOpacity="0.5" stroke="none" />
+            <rect x="32" y="26" width="7" height="18" fill="var(--accent-solid)" stroke="none" />
+            <rect x="44" y="30" width="7" height="14" fill="var(--accent-solid)" stroke="none" />
           </g>
         );
 

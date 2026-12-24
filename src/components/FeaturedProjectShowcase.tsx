@@ -420,7 +420,7 @@ const PdfRagPassagePanel: React.FC<PdfRagPassagePanelProps> = ({
   }, [topResult]);
 
   const statusAnnouncement = topResult
-    ? `Matched ${topResult.chunk.id}, ${topResult.matchedTerms.length} of ${topResult.totalTokens} terms.`
+    ? `Matched ${topResult.chunk.id}, ${topResult.matchedTerms.length} of ${topResult.totalTokens} terms in full entry.`
     : 'No matching sample passage found.';
 
   return (
@@ -488,7 +488,7 @@ const PdfRagPassagePanel: React.FC<PdfRagPassagePanelProps> = ({
               {topResult.chunk.id}
             </span>
             <span className="text-[var(--text-muted)] tabular-nums">
-              {topResult.matchedTerms.length}/{topResult.totalTokens} query terms matched
+              {topResult.matchedTerms.length}/{topResult.totalTokens} terms in full entry
             </span>
           </div>
 
