@@ -366,6 +366,34 @@
   animation: motion-overlay-enter var(--motion-overlay-in) var(--motion-ease) both;
 }
 
+@keyframes hero-cta-arrow-nudge {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  45% {
+    transform: translate3d(3.5px, 3.5px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-cta-explore:hover .hero-cta-arrow {
+    animation: hero-cta-arrow-nudge 230ms var(--motion-ease) 1 both;
+  }
+}
+
+.hero-cta-explore:focus-visible .hero-cta-arrow {
+  animation: hero-cta-arrow-nudge 230ms var(--motion-ease) 1 both;
+}
+
+@media (forced-colors: active) {
+  .hero-signature {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .expandable-icon-btn,
   .expandable-icon-label {
@@ -375,6 +403,12 @@
   .avatar-placeholder-shimmer::after {
     animation: none !important;
     opacity: 0 !important;
+  }
+
+  .hero-cta-explore:hover .hero-cta-arrow,
+  .hero-cta-explore:focus-visible .hero-cta-arrow {
+    animation: none !important;
+    transform: none !important;
   }
 
   .motion-overlay-enter,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, memo } from 'react';
+import React, { useEffect, useRef, useState, memo } from 'react';
 import {
   ArrowDown,
   ArrowDownRight,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PERSONAL_INFO, ANTHROPIC_COURSE_COUNT } from '../data/portfolioData';
 import { DigitalVisitingCard } from './DigitalVisitingCard';
+import { HeroSignature } from './hero/HeroSignature';
 import { ParticleNetworkCanvas } from './common/ParticleNetworkCanvas';
 import { soundFX } from '../utils/soundEffects';
 
@@ -70,6 +71,7 @@ export const Hero: React.FC<HeroProps> = ({
   onOpenResume,
 }) => {
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const nameWrapRef = useRef<HTMLDivElement | null>(null);
 
   const handleCopyEmail = async () => {
     try {
@@ -138,9 +140,12 @@ export const Hero: React.FC<HeroProps> = ({
             {/* Left Column: Levels 02–06 */}
             <div className="@[920px]:col-span-7 min-w-0">
               {/* Level 02 — Primary Name */}
-              <h1 className="font-display text-[34px] min-[375px]:text-[40px] @[520px]:text-5xl @[680px]:text-6xl @[920px]:text-[64px] @[1120px]:text-[78px] @[1340px]:text-[92px] leading-[0.94] tracking-tight uppercase text-[var(--text-main)] drop-shadow-sm">
-                Yogananth J
-              </h1>
+              <div ref={nameWrapRef} className="relative inline-block max-w-full">
+                <h1 className="font-display text-[34px] min-[375px]:text-[40px] @[520px]:text-5xl @[680px]:text-6xl @[920px]:text-[64px] @[1120px]:text-[78px] @[1340px]:text-[92px] leading-[0.94] tracking-tight uppercase text-[var(--text-main)] drop-shadow-sm select-text">
+                  Yogananth J
+                </h1>
+                <HeroSignature hostRef={nameWrapRef} />
+              </div>
 
               {/* Level 03 — Professional Title */}
               <p className="mt-3 @[640px]:mt-4 font-sans text-lg @[480px]:text-xl @[920px]:text-[22px] @[1200px]:text-2xl font-bold tracking-tight text-[var(--text-main)] leading-snug select-text flex flex-col @[520px]:flex-row @[520px]:flex-wrap @[520px]:items-baseline gap-y-0.5">
@@ -179,11 +184,11 @@ export const Hero: React.FC<HeroProps> = ({
                 <button
                   type="button"
                   onClick={handleExploreProjectsClick}
-                  className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:shadow-[6px_6px_0px_0px_var(--border-color)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,background-color] duration-[140ms] active:duration-[95ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
+                  className="hero-cta-explore group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:shadow-[6px_6px_0px_0px_var(--border-color)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,background-color] duration-[140ms] active:duration-[95ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
                 >
                   <span>Explore Projects</span>
                   <ArrowDownRight
-                    className="w-4 h-4 shrink-0 transition-transform duration-[140ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
+                    className="hero-cta-arrow w-4 h-4 shrink-0"
                     aria-hidden="true"
                   />
                 </button>
