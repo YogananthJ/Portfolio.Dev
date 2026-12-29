@@ -59,6 +59,15 @@ export const ErrorActions: React.FC<ErrorActionsProps> = ({
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, []);
+
   // Keyboard shortcut listener for power users
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -81,7 +90,6 @@ export const ErrorActions: React.FC<ErrorActionsProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
   }, [primaryAction, secondaryAction, onRetry]);
 

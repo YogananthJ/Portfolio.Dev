@@ -112,8 +112,8 @@ export const Hero: React.FC<HeroProps> = ({
       <div className="@container max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 z-10">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] sm:text-xs font-mono border-b border-[var(--border-color)] pb-2.5 sm:pb-3">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 sm:gap-2 font-bold text-[#E11D48] shrink-0">
-              <span className="w-2 h-2 rounded-full bg-[#E11D48] animate-ping motion-reduce:animate-none" aria-hidden="true"></span>
+            <span className="inline-flex items-center gap-1.5 sm:gap-2 font-bold text-[var(--accent-text)] shrink-0">
+              <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-ping motion-reduce:animate-none" aria-hidden="true"></span>
               ENGINEERING RADAR
             </span>
             <span className="text-[var(--text-muted)]/50 hidden @[620px]:inline" aria-hidden="true">/</span>
@@ -179,11 +179,11 @@ export const Hero: React.FC<HeroProps> = ({
                 <button
                   type="button"
                   onClick={handleExploreProjectsClick}
-                  className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:shadow-[6px_6px_0px_0px_var(--border-color)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,background-color] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
+                  className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:shadow-[6px_6px_0px_0px_var(--border-color)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,background-color] duration-[140ms] active:duration-[95ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
                 >
                   <span>Explore Projects</span>
                   <ArrowDownRight
-                    className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover:translate-x-0.5 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
+                    className="w-4 h-4 shrink-0 transition-transform duration-[140ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
                     aria-hidden="true"
                   />
                 </button>
@@ -192,10 +192,10 @@ export const Hero: React.FC<HeroProps> = ({
                   <button
                     type="button"
                     onClick={handleViewResumeClick}
-                    className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--bg-card)] text-[var(--text-main)] border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:shadow-[6px_6px_0px_0px_var(--accent)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,border-color,color] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
+                    className="group w-full @[420px]:w-auto min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2.5 bg-[var(--bg-card)] text-[var(--text-main)] border-2 border-[var(--border-color)] rounded-xs shadow-[4px_4px_0px_0px_var(--border-color)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:shadow-[6px_6px_0px_0px_var(--accent)] hover:-translate-x-[2px] hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_0px_var(--border-color)] font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-[transform,box-shadow,border-color,color] duration-[140ms] active:duration-[95ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0"
                   >
                     <FileText
-                      className="w-4 h-4 shrink-0 text-[var(--accent)] transition-transform duration-150 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
+                      className="w-4 h-4 shrink-0 text-[var(--accent)] transition-transform duration-[140ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:group-hover:translate-none"
                       aria-hidden="true"
                     />
                     <span>View Resume</span>

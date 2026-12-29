@@ -44,7 +44,8 @@ export function YogananthCursor({
     const targetHost = targetSelector ? document.querySelector(targetSelector) : document.documentElement;
     if (!targetHost) return;
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let prefersReducedMotion = reducedMotionQuery.matches;
     targetHost.setAttribute('data-custom-cursor', 'active');
 
     let targetX = -120;
@@ -261,6 +262,26 @@ export function YogananthCursor({
       }
     };
 
+    const handleReducedMotionChange = (e) => {
+      prefersReducedMotion = e.matches;
+      if (prefersReducedMotion) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastFrameTime = 0;
+        labelX = targetX;
+        labelY = targetY;
+        velocityX = 0;
+        velocityY = 0;
+        if (labelWrapRef.current) {
+          labelWrapRef.current.style.transform = `translate3d(${labelX}px, ${labelY}px, 0)`;
+        }
+      }
+      updateVisualScale();
+    };
+
+    reducedMotionQuery.addEventListener('change', handleReducedMotionChange);
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('pointerup', handlePointerUp, { passive: true });
@@ -271,6 +292,7 @@ export function YogananthCursor({
     return () => {
       isDisposed = true;
       targetHost.removeAttribute('data-custom-cursor');
+      reducedMotionQuery.removeEventListener('change', handleReducedMotionChange);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointerup', handlePointerUp);
@@ -293,12 +315,12 @@ export function YogananthCursor({
       <div
         ref={arrowWrapRef}
         data-testid="yogananth-cursor-arrow"
-        className="fixed top-0 left-0 z-[9999] pointer-events-none select-none will-change-transform opacity-0 transition-opacity duration-150 ease-out"
+        className="fixed top-0 left-0 z-[9999] pointer-events-none select-none opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none"
         style={{ transform: 'translate3d(-120px, -120px, 0)' }}
       >
         <div
           ref={arrowVisualRef}
-          className="transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left"
+          className="transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left motion-reduce:transition-none"
           style={{ transform: 'scale(1)' }}
         >
           <svg
@@ -325,12 +347,12 @@ export function YogananthCursor({
       <div
         ref={labelWrapRef}
         data-testid="yogananth-cursor-label"
-        className="fixed top-0 left-0 z-[9999] pointer-events-none select-none will-change-transform opacity-0 transition-opacity duration-150 ease-out"
+        className="fixed top-0 left-0 z-[9999] pointer-events-none select-none opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none"
         style={{ transform: 'translate3d(-120px, -120px, 0)' }}
       >
         <div
           ref={labelVisualRef}
-          className="transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left"
+          className="transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left motion-reduce:transition-none"
           style={{ transform: 'scale(1)' }}
         >
           <span

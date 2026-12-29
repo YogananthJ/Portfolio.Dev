@@ -188,7 +188,7 @@ const RestaurantMediaPanel: React.FC<RestaurantMediaPanelProps> = ({
             setIsViewerOpen(true);
           }}
           disabled={imageStatus !== 'loaded'}
-          aria-label={`Enlarge ${activeScreen.label} screenshot`}
+          aria-label={`Enlarge screenshot — ${activeScreen.label}`}
           className="inline-flex items-center gap-1.5 min-h-[34px] sm:min-h-[32px] px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-[var(--accent-solid)] hover:text-[var(--accent-text)] disabled:opacity-50 disabled:cursor-not-allowed font-mono text-[11px] font-bold rounded-xs transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           <Maximize2 className="w-3 h-3 shrink-0" aria-hidden="true" />

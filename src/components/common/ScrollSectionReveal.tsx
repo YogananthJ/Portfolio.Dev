@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { type Variants } from 'framer-motion';
 
 export type ScrollAnimationVariant =
   | 'fade-up'
@@ -75,39 +75,18 @@ export const RevealItem: React.FC<{
 };
 
 /**
- * Reusable section wrapper keeping sections immediately readable and interactive
- * during fast scrolling while providing optional subtle non-blocking motion on desktop.
+ * Stable section wrapper keeping sections immediately readable, interactive,
+ * and mounted across live prefers-reduced-motion preference changes.
  */
 export const ScrollSectionReveal: React.FC<ScrollSectionRevealProps> = ({
   children,
   id,
   className = '',
-  yOffset = 10,
-  duration = 0.2,
 }) => {
-  const shouldReduceMotion = useReducedMotion();
-
-  if (shouldReduceMotion) {
-    return (
-      <div id={id} className={`w-full ${className}`}>
-        {children}
-      </div>
-    );
-  }
-
   return (
-    <motion.div
-      id={id}
-      className={`w-full ${className}`}
-      initial={false}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.02 }}
-      transition={{ duration: Math.min(0.22, duration), ease: [0.22, 1, 0.36, 1] }}
-      style={{ transformOrigin: 'center top' }}
-      data-reveal-offset={yOffset}
-    >
+    <div id={id} className={`w-full ${className}`}>
       {children}
-    </motion.div>
+    </div>
   );
 };
 

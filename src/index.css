@@ -22,6 +22,13 @@
     --border-color: #121212;
     --text-main: #121212;
     --text-muted: #4B463E;
+
+    /* Shared tactile motion timing tokens */
+    --motion-press: 95ms;
+    --motion-hover: 140ms;
+    --motion-overlay-in: 180ms;
+    --motion-overlay-out: 130ms;
+    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Accent Theme Variations */
@@ -164,6 +171,57 @@
   background-size: 28px 28px;
 }
 
+/* Scoped dark-surface accent tokens for Contact section (always dark canvas) */
+.contact-dark-surface {
+  --contact-accent-solid: #BE123C;
+  --contact-accent-solid-hover: #9F1239;
+  --contact-accent-text: #FB7185;
+  --contact-accent-soft: rgba(251, 113, 133, 0.14);
+  --contact-accent-border: rgba(251, 113, 133, 0.45);
+  --contact-accent-ring: #FB7185;
+}
+
+:root.theme-signal-red .contact-dark-surface {
+  --contact-accent-solid: #BE123C;
+  --contact-accent-solid-hover: #9F1239;
+  --contact-accent-text: #FB7185;
+  --contact-accent-soft: rgba(251, 113, 133, 0.14);
+  --contact-accent-border: rgba(251, 113, 133, 0.45);
+  --contact-accent-ring: #FB7185;
+}
+
+:root.theme-electric-blue .contact-dark-surface {
+  --contact-accent-solid: #1D4ED8;
+  --contact-accent-solid-hover: #1E40AF;
+  --contact-accent-text: #60A5FA;
+  --contact-accent-soft: rgba(96, 165, 250, 0.14);
+  --contact-accent-border: rgba(96, 165, 250, 0.45);
+  --contact-accent-ring: #60A5FA;
+}
+
+:root.theme-forest-green .contact-dark-surface {
+  --contact-accent-solid: #047857;
+  --contact-accent-solid-hover: #065F46;
+  --contact-accent-text: #34D399;
+  --contact-accent-soft: rgba(52, 211, 153, 0.14);
+  --contact-accent-border: rgba(52, 211, 153, 0.45);
+  --contact-accent-ring: #34D399;
+}
+
+:root.theme-violet .contact-dark-surface {
+  --contact-accent-solid: #6D28D9;
+  --contact-accent-solid-hover: #5B21B6;
+  --contact-accent-text: #A78BFA;
+  --contact-accent-soft: rgba(167, 139, 250, 0.14);
+  --contact-accent-border: rgba(167, 139, 250, 0.45);
+  --contact-accent-ring: #A78BFA;
+}
+
+.contact-dark-surface :focus-visible {
+  outline: 2px solid var(--contact-accent-ring);
+  outline-offset: 2px;
+}
+
 /* Custom crisp scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -293,6 +351,21 @@
   padding-right: 0.875rem;
 }
 
+@keyframes motion-overlay-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.motion-overlay-enter {
+  animation: motion-overlay-enter var(--motion-overlay-in) var(--motion-ease) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .expandable-icon-btn,
   .expandable-icon-label {
@@ -302,6 +375,13 @@
   .avatar-placeholder-shimmer::after {
     animation: none !important;
     opacity: 0 !important;
+  }
+
+  .motion-overlay-enter,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
   }
 }
 

@@ -348,7 +348,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-describedby={!tooltipSuppressed && !sidebarOpen ? 'tooltip-directory-toggle' : undefined}
               className={`inline-flex h-9 w-9 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
                 sidebarOpen
-                  ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                  ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
               }`}
               title="Toggle Project Directory"
@@ -386,7 +386,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-current={isActive ? 'location' : undefined}
                 className={`whitespace-nowrap transition-colors motion-reduce:transition-none py-1.5 relative ${
                   isActive
-                    ? 'text-[var(--accent)] font-bold'
+                    ? 'text-[var(--accent-text)] font-bold'
                     : 'hover:text-[var(--text-main)]'
                 }`}
               >
@@ -559,7 +559,7 @@ export const Header: React.FC<HeaderProps> = ({
               title="Open preferences"
               className={`inline-flex h-9 w-9 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
                 prefsOpen
-                  ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                  ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
               }`}
             >
@@ -575,7 +575,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               aria-label="View & Download Official Engineering Resume"
               title="View & Download Official Engineering Resume"
-              className="inline-flex h-8 min-[360px]:h-9 px-2 min-[360px]:px-2.5 sm:px-3.5 items-center justify-center gap-1 min-[360px]:gap-1.5 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-[var(--accent)] text-white border-2 border-[var(--border-color)] shadow-[2px_2px_0px_0px_var(--border-color)] hover:opacity-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 cursor-pointer shrink-0"
+              className="inline-flex h-8 min-[360px]:h-9 px-2 min-[360px]:px-2.5 sm:px-3.5 items-center justify-center gap-1 min-[360px]:gap-1.5 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white border-2 border-[var(--border-color)] shadow-[2px_2px_0px_0px_var(--border-color)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 cursor-pointer shrink-0"
             >
               <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Resume</span>
@@ -599,7 +599,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             className={`flex lg:hidden h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 sm:h-11 sm:w-11 items-center justify-center border transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
               mobileMenuOpen
-                ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                 : 'bg-[var(--bg-surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
             }`}
           >
@@ -717,7 +717,7 @@ export const Header: React.FC<HeaderProps> = ({
                       aria-current={isActive ? 'location' : undefined}
                       className={`min-h-[42px] px-3 py-2 flex items-center text-xs font-bold border transition-colors motion-reduce:transition-none ${
                         isActive
-                          ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                          ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                           : 'bg-[var(--bg-card)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
                       }`}
                     >
@@ -789,7 +789,7 @@ export const Header: React.FC<HeaderProps> = ({
                   aria-pressed={layoutMode === 'split'}
                   className={`min-h-[42px] py-2 px-3 text-xs font-bold uppercase border flex items-center justify-center gap-2 cursor-pointer transition-colors motion-reduce:transition-none ${
                     layoutMode === 'split'
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                       : 'bg-[var(--bg-card)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
                   }`}
                 >
@@ -819,7 +819,7 @@ export const Header: React.FC<HeaderProps> = ({
                         aria-pressed={splitRatio === item.ratio}
                         className={`min-h-[34px] py-1 border text-[11px] font-bold cursor-pointer ${
                           splitRatio === item.ratio
-                            ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                            ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                             : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
                         }`}
                       >

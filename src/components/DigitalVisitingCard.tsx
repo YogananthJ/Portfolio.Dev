@@ -26,12 +26,14 @@ import {
 import { soundFX } from '../utils/soundEffects';
 import { trackVisitingCardExport } from '../utils/ga4';
 import { useLazyImage } from '../hooks/useLazyImage';
+import { useLayout } from '../context/LayoutContext';
 
 interface DigitalVisitingCardProps {
   className?: string;
 }
 
 export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ className = '' }) => {
+  const { cardShortcutEnabled } = useLayout();
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -45,6 +47,8 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
   const frontFaceRef = useRef<HTMLDivElement | null>(null);
   const backFaceRef = useRef<HTMLDivElement | null>(null);
   const showPhotoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const downloadButtonRef = useRef<HTMLButtonElement | null>(null);
+  const downloadMenuOpenRef = useRef<boolean>(downloadMenuOpen);
   const pendingFocusSideRef = useRef<'front' | 'back' | null>(null);
   const isFlippedRef = useRef<boolean>(isFlipped);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -189,21 +193,30 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
     }
   };
 
-  // Keyboard shortcut: Press 'f' or 'F' to toggle card flip
+  useEffect(() => {
+    downloadMenuOpenRef.current = downloadMenuOpen;
+  }, [downloadMenuOpen]);
+
+  // Keyboard shortcut: Press 'f' or 'F' to toggle card flip (respects Preferences toggle, inputs, composition, and open dialogs)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!cardShortcutEnabled || e.isComposing) return;
+      if (downloadMenuOpenRef.current) return;
       if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const activeTag = document.activeElement?.tagName.toLowerCase();
-        if (activeTag === 'input' || activeTag === 'textarea') return;
+        const activeEl = document.activeElement as HTMLElement | null;
+        const activeTag = activeEl?.tagName?.toLowerCase();
+        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+        if (activeEl?.isContentEditable) return;
+        if (document.querySelector('[role="dialog"]')) return;
         const focusInsideCard = Boolean(
-          document.activeElement && cardContainerRef.current?.contains(document.activeElement)
+          activeEl && cardContainerRef.current?.contains(activeEl)
         );
         handleToggleFlip(focusInsideCard);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [cardShortcutEnabled]);
 
   // Close download dropdown when clicking outside or pressing Escape
   useEffect(() => {
@@ -214,8 +227,12 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && downloadMenuOpenRef.current) {
+        event.stopPropagation();
         setDownloadMenuOpen(false);
+        window.requestAnimationFrame(() => {
+          downloadButtonRef.current?.focus({ preventScroll: true });
+        });
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -691,7 +708,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
             role="button"
             aria-pressed={isFlipped}
             aria-hidden={isFlipped}
-            aria-label="Flip digital visiting card to view contact details"
+            aria-label="Click to flip digital visiting card to view contact details"
             tabIndex={isFlipped ? -1 : 0}
             onKeyDown={(e) => {
               if (e.target !== e.currentTarget) return;
@@ -774,6 +791,8 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                           alt="Yogananth J — AI Engineer and Full-Stack Developer portrait illustration"
                           width={320}
                           height={320}
+                          loading="eager"
+                          fetchPriority="high"
                           onLoad={frontAvatar.handleLoad}
                           onError={frontAvatar.handleError}
                           className={`w-full h-full object-contain object-bottom select-none group-hover/front:scale-104 motion-reduce:group-hover/front:scale-100 motion-reduce:transition-none transition-[opacity,transform] duration-200 ${
@@ -846,19 +865,8 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                   ? 'box-shadow 80ms ease-out'
                   : 'box-shadow 450ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
-            title="Click anywhere on card to flip back to photo cover [Shortcut: F]"
-            role="button"
-            aria-pressed={isFlipped}
+            title="Click background to flip back to photo cover"
             aria-hidden={!isFlipped}
-            aria-label="Flip digital visiting card back to portrait photo"
-            tabIndex={!isFlipped ? -1 : 0}
-            onKeyDown={(e) => {
-              if (e.target !== e.currentTarget) return;
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleToggleFlip(true);
-              }
-            }}
           >
             {/* Ambient Background & Grid Texture (clipped inside inner container) */}
             <div className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none">
@@ -901,7 +909,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                   className="relative z-10 flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 rounded-xs font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Click to flip back to photo cover [Shortcut: F]"
                 >
-                  <RotateCw className="w-3 h-3" />
+                  <RotateCw className="w-3 h-3" aria-hidden="true" />
                   <span>SHOW PHOTO</span>
                 </button>
 
@@ -912,6 +920,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
+                    ref={downloadButtonRef}
                     type="button"
                     tabIndex={!isFlipped ? -1 : 0}
                     onClick={(e) => {
@@ -1099,6 +1108,7 @@ export const DigitalVisitingCard: React.FC<DigitalVisitingCardProps> = ({ classN
                             aria-hidden="true"
                             width={60}
                             height={60}
+                            loading="lazy"
                             decoding="async"
                             onLoad={backAvatar.handleLoad}
                             onError={backAvatar.handleError}

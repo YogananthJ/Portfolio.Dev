@@ -51,7 +51,7 @@ export const CERTIFICATIONS: CertificationItem[] = [
     credentialUrl: 'https://anthropic.com',
     credentialUrlLabel: 'Visit issuer',
     skillsLearned: ['Prompt Engineering', 'Context Window Management', 'Model Capabilities & Limitations', 'Safety & Alignment'],
-    description: 'Certificate of Completion covering foundations of Claude models, prompt structuring, few-shot conditioning, chain-of-thought prompting, and real-world LLM capabilities.',
+    description: 'I studied how to structure prompts, manage context and recognize model limitations.',
     badgeCode: 'ANTHROPIC-CLAUDE-101',
   },
   {
@@ -62,7 +62,7 @@ export const CERTIFICATIONS: CertificationItem[] = [
     credentialUrl: 'https://anthropic.com',
     credentialUrlLabel: 'Visit issuer',
     skillsLearned: ['AI-Assisted Software Development', 'Agentic CLI Workflows', 'Codebase Navigation', 'Automated Refactoring'],
-    description: 'Certificate of Completion covering agentic coding workflows using Claude Code CLI, tool use, codebase querying, test-driven validation, and terminal developer automation.',
+    description: 'I explored how to navigate a codebase, refactor code and check changes from the command line.',
     badgeCode: 'ANTHROPIC-CLAUDE-CODE',
   },
   {
@@ -73,7 +73,7 @@ export const CERTIFICATIONS: CertificationItem[] = [
     credentialUrl: 'https://www.mongodb.com',
     credentialUrlLabel: 'Visit issuer',
     skillsLearned: ['Document Modeling', 'Aggregation Pipeline', 'Indexing & Query Optimization', 'Atlas Vector Search'],
-    description: 'Owner-reported developer certification covering document data modeling, multi-stage aggregation pipelines, schema validation, index performance tuning, and Atlas vector search.',
+    description: 'Topics include document modeling, indexing and aggregation pipelines.',
     badgeCode: 'MONGODB-CERT-DEV',
   },
 ];
@@ -537,20 +537,6 @@ export const TIMELINE: MilestoneItem[] = [
       'Added AI-assisted shift summaries and operational recommendations requiring explicit staff approval.',
     ],
     technologies: ['React', 'TypeScript', 'TanStack Router', 'Supabase', 'AI Integration'],
-  },
-  {
-    period: '2025',
-    type: 'certification',
-    typeLabel: 'Courses & Certification',
-    title: 'Anthropic Courses & MongoDB Associate Developer',
-    subtitle: 'Course Completions & Database Developer Certification',
-    summary: 'Completed Anthropic training courses on Claude prompting and agentic CLI workflows alongside the MongoDB Associate Developer certification.',
-    bullets: [
-      'Claude 101 (Anthropic — Course Completion): Foundations in prompt engineering, context window management, and LLM capabilities.',
-      'Claude Code 101 (Anthropic — Course Completion): AI-assisted coding CLI, codebase navigation, and automated refactoring.',
-      'MongoDB Associate Developer (Certification): Document data modeling, multi-stage aggregation pipelines, and indexing.',
-    ],
-    technologies: ['Claude', 'Claude Code CLI', 'Prompt Engineering', 'MongoDB', 'Aggregation Pipelines'],
   },
   {
     period: '2025',

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   X,
   Printer,
@@ -22,6 +22,13 @@ import {
   Layers,
 } from 'lucide-react';
 import { PERSONAL_INFO, PROJECTS, CERTIFICATIONS, EDUCATION } from '../data/portfolioData';
+import {
+  formatCredentialCountSummary,
+  getCredentialClassificationLabel,
+  getCredentialEvidenceLabel,
+  getCredentialIssuerLinkAriaLabel,
+  getSafeCredentialIssuerUrl,
+} from '../utils/credentials';
 import { soundFX } from '../utils/soundEffects';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { trackResumeDownload } from '../utils/ga4';
@@ -33,6 +40,7 @@ interface ResumeModalProps {
 
 export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState<boolean>(false);
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const dialogRef = React.useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(isOpen, dialogRef, onClose);
@@ -64,17 +72,15 @@ Portfolio: https://iam-mjyogananth.pages.dev
 ------------------------------------------------------------
 PROFESSIONAL SUMMARY
 ------------------------------------------------------------
-AI Application Developer and Prompt Engineer building practical LLM applications, CrewAI automation workflows, Retrieval-Augmented Generation (RAG) pipelines, and full-stack web apps (React 19, TypeScript, Next.js 14, Python, Flask). Academic and personal portfolio highlights include Top 60 Solo Finalist at Vibeathon 6.0, 2 Anthropic course completions (Claude 101, Claude Code 101), and the MongoDB Associate Developer certification. No prior commercial industry employment.
+AI Application Developer and Prompt Engineer building practical LLM applications, CrewAI automation workflows, Retrieval-Augmented Generation (RAG) pipelines, and full-stack web apps (React 19, TypeScript, Next.js 14, Python, Flask). Academic and personal portfolio highlights include Top 60 Solo Finalist at Vibeathon 6.0, 2 Anthropic course completions (Claude 101, Claude Code 101), and the owner-reported MongoDB Associate Developer certification. No prior commercial industry employment.
 
 ------------------------------------------------------------
-COURSES & CERTIFICATION
+COURSES & CERTIFICATION (${formatCredentialCountSummary(CERTIFICATIONS)})
 ------------------------------------------------------------
-* Claude 101 — Anthropic (Course Completion)
-  Prompt Engineering, Context Window Management, Safety & Alignment.
-* Claude Code 101 — Anthropic (Course Completion)
-  Agentic CLI Workflows, Automated Codebase Refactoring, Test-Driven Verification.
-* MongoDB Associate Developer — MongoDB (Certification, owner-reported)
-  Document Modeling, Aggregation Pipelines, Index Optimization, Atlas Vector Search.
+${CERTIFICATIONS.map(
+  (cert) =>
+    `* ${cert.title} — ${cert.issuer} (${getCredentialClassificationLabel(cert.kind)}, ${getCredentialEvidenceLabel(cert.kind)})\n  ${cert.skillsLearned.join(', ')}.`
+).join('\n')}
 
 ------------------------------------------------------------
 TECHNICAL SKILLS & COMPETENCIES
@@ -168,26 +174,27 @@ ${EDUCATION.map((e) => `* ${e.qualification} — ${e.institution} (${e.period}) 
   };
 
   return (
-    <AnimatePresence>
-      <div
-        data-resume-print-overlay="true"
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto"
-        onClick={onClose}
+    <div
+      data-resume-print-overlay="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto"
+      onClick={onClose}
+    >
+      <motion.div
+        ref={dialogRef}
+        data-resume-print-dialog="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resume-modal-title"
+        tabIndex={-1}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: shouldReduceMotion ? 0 : 0.18,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-4xl bg-[#0F0F11] border border-white/20 rounded-xs shadow-2xl overflow-hidden my-6 max-h-[92vh] flex flex-col font-sans focus:outline-none"
       >
-        <motion.div
-          ref={dialogRef}
-          data-resume-print-dialog="true"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="resume-modal-title"
-          tabIndex={-1}
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          transition={{ duration: 0.25, ease: 'easeOut' }}
-          onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-4xl bg-[#0F0F11] border border-white/20 rounded-xs shadow-2xl overflow-hidden my-6 max-h-[92vh] flex flex-col font-sans focus:outline-none"
-        >
           {/* Modal Top Control Bar */}
           <div className="print:hidden flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-[#18181B] border-b border-white/10 shrink-0 font-mono text-xs">
             <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -299,35 +306,39 @@ ${EDUCATION.map((e) => `* ${e.qualification} — ${e.institution} (${e.period}) 
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-3 print:gap-2.5 font-mono text-xs">
-                {CERTIFICATIONS.map((cert) => (
-                  <div key={cert.id} className="resume-print-card p-3 print:p-2.5 bg-[#16161A] border border-white/10 rounded-xs flex flex-col justify-between space-y-1.5 print:space-y-1">
-                    <div className="space-y-1 print:space-y-0.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-white text-xs">{cert.title}</span>
+                {CERTIFICATIONS.map((cert) => {
+                  const safeUrl = getSafeCredentialIssuerUrl(cert.credentialUrl);
+                  return (
+                    <div key={cert.id} className="resume-print-card p-3 print:p-2.5 bg-[#16161A] border border-white/10 rounded-xs flex flex-col justify-between space-y-1.5 print:space-y-1">
+                      <div className="space-y-1 print:space-y-0.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold text-white text-xs">{cert.title}</span>
+                        </div>
+                        <div className="text-[11px] text-[var(--accent)] font-semibold">
+                          {cert.issuer} · {getCredentialClassificationLabel(cert.kind)}
+                        </div>
+                        <p className="text-[10.5px] print:text-[10px] text-zinc-400 leading-snug">{cert.description}</p>
                       </div>
-                      <div className="text-[11px] text-[var(--accent)] font-semibold">
-                        {cert.issuer} · {cert.kind === 'certification' ? 'Certification' : 'Course Completion'}
+                      <div className="pt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[9.5px] print:text-[9px] border-t border-white/5">
+                        <span className="text-zinc-300">
+                          {getCredentialEvidenceLabel(cert.kind)}
+                        </span>
+                        {safeUrl && (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={getCredentialIssuerLinkAriaLabel(cert)}
+                            className="text-emerald-400 hover:underline font-bold inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 print:text-zinc-300"
+                          >
+                            <span>{cert.credentialUrlLabel || 'Visit issuer'}</span>
+                            <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                          </a>
+                        )}
                       </div>
-                      <p className="text-[10.5px] print:text-[10px] text-zinc-400 leading-snug">{cert.description}</p>
                     </div>
-                    <div className="pt-1 flex items-center justify-between gap-2 text-[9.5px] print:text-[9px] border-t border-white/5">
-                      <span className="text-zinc-400 truncate">
-                        {cert.kind === 'certification' ? 'Owner-reported' : 'Completion cert'}
-                      </span>
-                      {cert.credentialUrl && (
-                        <a
-                          href={cert.credentialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-emerald-400 hover:underline font-bold inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 print:text-zinc-300"
-                        >
-                          <span>{cert.credentialUrlLabel || 'Visit issuer'}</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -573,8 +584,7 @@ ${EDUCATION.map((e) => `* ${e.qualification} — ${e.institution} (${e.period}) 
               </div>
             </footer>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+      </motion.div>
+    </div>
   );
 };

@@ -39,6 +39,8 @@ const SECTION_HASH_SET = new Set<string>([
   'skills',
   'github-activity',
   'experience',
+  'education',
+  'credentials',
   'contact',
 ]);
 
@@ -55,6 +57,9 @@ export function toDomSectionId(sectionOrParam: string | null | undefined): Canon
   if (!clean || clean === 'home' || clean === 'overview' || clean === 'hero' || clean === 'top' || clean === 'about') {
     return 'overview';
   }
+  if (clean === 'education' || clean === 'credentials') {
+    return 'experience';
+  }
   if ((CANONICAL_SECTION_IDS as readonly string[]).includes(clean)) {
     return clean as CanonicalSectionId;
   }
@@ -64,22 +69,27 @@ export function toDomSectionId(sectionOrParam: string | null | undefined): Canon
 export function resolveSectionFromUrl(): {
   domId: CanonicalSectionId;
   hasExplicitSection: boolean;
+  anchorId?: string;
 } {
   if (typeof window === 'undefined') {
     return { domId: 'overview', hasExplicitSection: false };
   }
   const sectionParam = getCurrentUrlParam('section');
+  const cleanHash = window.location.hash.replace(/^#/, '').trim().toLowerCase();
+  const isSubAnchor = cleanHash === 'education' || cleanHash === 'credentials';
   if (sectionParam) {
+    const domId = toDomSectionId(sectionParam);
     return {
-      domId: toDomSectionId(sectionParam),
+      domId,
       hasExplicitSection: true,
+      anchorId: isSubAnchor && toDomSectionId(cleanHash) === domId ? cleanHash : undefined,
     };
   }
-  const cleanHash = window.location.hash.replace(/^#/, '').trim().toLowerCase();
   if (cleanHash && SECTION_HASH_SET.has(cleanHash)) {
     return {
       domId: toDomSectionId(cleanHash),
       hasExplicitSection: true,
+      anchorId: isSubAnchor ? cleanHash : undefined,
     };
   }
   return { domId: 'overview', hasExplicitSection: false };

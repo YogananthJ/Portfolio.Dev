@@ -240,7 +240,7 @@ export const SplitScreenWorkspace: React.FC<SplitScreenWorkspaceProps> = ({
                         type="button"
                         onClick={() => setActiveSimulatorId(p.id)}
                         aria-pressed={isSelected}
-                        aria-label={`${isSelected ? 'Currently inspecting' : 'Inspect'} ${p.title} in workbench`}
+                        aria-label={`${p.simulatorConfig.hasSimulator ? 'Active AI Lab' : 'System Overview'} — ${isSelected ? 'currently inspecting' : 'inspect'} ${p.title} in workbench`}
                         className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1 border font-bold text-xs rounded-xs cursor-pointer transition-colors ${
                           isSelected
                             ? 'bg-[var(--accent-solid)] text-white border-[var(--border-color)]'

@@ -1,6 +1,31 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { PERSONAL_INFO } from '../data/portfolioData';
-import { Send, Github, Linkedin, Copy, CheckCircle2, ArrowUpRight, FileText, QrCode, Download, Smartphone } from 'lucide-react';
+import {
+  Send,
+  Github,
+  Linkedin,
+  Copy,
+  Check,
+  ArrowUpRight,
+  FileText,
+  QrCode,
+  Download,
+  ChevronDown,
+  AlertCircle,
+} from 'lucide-react';
+import {
+  CONTACT_TEMPLATES,
+  ContactTemplateId,
+  MAX_MAILTO_URI_LENGTH,
+  getContactTemplateById,
+  getMatchingTemplateId,
+  isSubjectMessageSafeToReplace,
+  isValidEmailAddress,
+  buildContactMailto,
+  buildPlainTextDraft,
+  buildContactVCard,
+  copyTextToClipboard,
+} from '../utils/contactDraft';
 
 interface ContactSectionProps {
   onOpenResume?: () => void;
@@ -13,45 +38,110 @@ type ContactFieldErrors = {
   message?: string;
 };
 
+type CopyEmailStatus =
+  | { state: 'idle' }
+  | { state: 'copied' }
+  | { state: 'error'; message: string };
+
+type DraftNotice =
+  | { kind: 'idle' }
+  | { kind: 'handoff'; message: string }
+  | { kind: 'copied'; message: string }
+  | { kind: 'empty'; message: string }
+  | { kind: 'copy_error'; message: string }
+  | { kind: 'too_long'; message: string };
+
+type QrStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+const PORTFOLIO_URL = 'https://iam-mjyogananth.pages.dev';
+
 export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('Full-Time Software / ML Engineer Inquiry');
+  const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+
+  const [pendingTemplateId, setPendingTemplateId] = useState<ContactTemplateId | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
-  const [copiedEmail, setCopiedEmail] = useState(false);
-  const [vcardQrDataUrl, setVcardQrDataUrl] = useState<string>('');
-  const [savedVcardNotice, setSavedVcardNotice] = useState<boolean>(false);
+  const [invalidSummary, setInvalidSummary] = useState<string | null>(null);
+
+  const [copyEmailStatus, setCopyEmailStatus] = useState<CopyEmailStatus>({ state: 'idle' });
+  const [draftNotice, setDraftNotice] = useState<DraftNotice>({ kind: 'idle' });
+  const [manualCopyText, setManualCopyText] = useState<string | null>(null);
+
+  const [vcardNotice, setVcardNotice] = useState<string>('');
+  const [qrExpanded, setQrExpanded] = useState(false);
+  const [qrStatus, setQrStatus] = useState<QrStatus>('idle');
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qrDownloadNotice, setQrDownloadNotice] = useState<string>('');
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const subjectInputRef = useRef<HTMLInputElement | null>(null);
   const messageInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const templateButtonRefs = useRef<Record<ContactTemplateId, HTMLButtonElement | null>>({
+    hiring: null,
+    collaboration: null,
+    networking: null,
+  });
+  const initiatingTemplateRef = useRef<ContactTemplateId | null>(null);
+  const manualCopyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const vcardPayload = [
-    'BEGIN:VCARD',
-    'VERSION:3.0',
-    'N:J;Yogananth;;;',
-    `FN:${PERSONAL_INFO.name}`,
-    'ORG:AI & Full-Stack Engineering',
-    `TITLE:${PERSONAL_INFO.role}`,
-    `EMAIL;TYPE=INTERNET,PREF:${PERSONAL_INFO.email}`,
-    'URL:https://iam-mjyogananth.pages.dev',
-    `URL;TYPE=LINKEDIN:${PERSONAL_INFO.linkedin}`,
-    `URL;TYPE=GITHUB:${PERSONAL_INFO.github}`,
-    `ADR;TYPE=WORK:;;;${PERSONAL_INFO.location};;;`,
-    'END:VCARD',
-  ].join('\r\n');
+  const copyEmailSeqRef = useRef(0);
+  const copyDraftSeqRef = useRef(0);
+  const copyEmailTimerRef = useRef<number | null>(null);
+  const copyDraftTimerRef = useRef<number | null>(null);
+  const vcardTimerRef = useRef<number | null>(null);
+  const qrTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
+  const activeTemplateId = useMemo(
+    () => getMatchingTemplateId(subject, message),
+    [subject, message]
+  );
+
+  const pendingTemplate = useMemo(
+    () => getContactTemplateById(pendingTemplateId),
+    [pendingTemplateId]
+  );
+
+  const vcardPayload = useMemo(
+    () =>
+      buildContactVCard({
+        name: PERSONAL_INFO.name,
+        role: PERSONAL_INFO.role,
+        email: PERSONAL_INFO.email,
+        portfolioUrl: PORTFOLIO_URL,
+        linkedin: PERSONAL_INFO.linkedin,
+        github: PERSONAL_INFO.github,
+        location: PERSONAL_INFO.location,
+      }),
+    []
+  );
 
   useEffect(() => {
-    let isMounted = true;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copyEmailTimerRef.current !== null) window.clearTimeout(copyEmailTimerRef.current);
+      if (copyDraftTimerRef.current !== null) window.clearTimeout(copyDraftTimerRef.current);
+      if (vcardTimerRef.current !== null) window.clearTimeout(vcardTimerRef.current);
+      if (qrTimerRef.current !== null) window.clearTimeout(qrTimerRef.current);
+    };
+  }, []);
+
+  // Generate QR lazily when the native disclosure is opened for the first time
+  useEffect(() => {
+    if (!qrExpanded || qrDataUrl) return;
+
+    let cancelled = false;
+    setQrStatus('loading');
+
     import('qrcode')
       .then(({ default: QRCode }) =>
         QRCode.toDataURL(vcardPayload, {
-          width: 240,
-          margin: 2,
+          width: 320,
+          margin: 4,
           color: {
             dark: '#121212',
             light: '#FFFFFF',
@@ -60,64 +150,226 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
         })
       )
       .then((url) => {
-        if (isMounted) setVcardQrDataUrl(url);
+        if (cancelled || !mountedRef.current) return;
+        if (typeof url === 'string' && url.startsWith('data:image/')) {
+          setQrDataUrl(url);
+          setQrStatus('ready');
+        } else {
+          setQrStatus('error');
+        }
       })
       .catch(() => {
-        // Keep vCard download fallback active if canvas generation fails
+        if (cancelled || !mountedRef.current) return;
+        setQrStatus('error');
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [vcardPayload]);
+  }, [qrExpanded, qrDataUrl, vcardPayload]);
 
-  const templateIntents = [
-    { label: 'Hiring for Team', subject: 'Opportunity / Job Inquiry for Yogananth', template: "Hi Yogananth,\n\nWe came across your portfolio and would love to speak with you regarding an engineering opportunity on our team." },
-    { label: 'Project Collaboration', subject: 'Collaboration / AI Application Inquiry', template: "Hi Yogananth,\n\nI'm reaching out regarding a project involving machine learning and web development that we'd love your expertise on." },
-    { label: 'Quick Chat & Coffee', subject: 'Networking / Tech Discussion', template: "Hey Yogananth,\n\nI really liked your work on the wildfire detection app and RAG chatbot. Would love to connect and chat about tech." },
-  ];
+  const clearFieldError = useCallback((field: keyof ContactFieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    setInvalidSummary(null);
+  }, []);
 
-  const handleApplyTemplate = (tmpl: { subject: string; template: string }) => {
+  const applyTemplateNow = useCallback((templateId: ContactTemplateId) => {
+    const tmpl = getContactTemplateById(templateId);
+    if (!tmpl) return;
     setSubject(tmpl.subject);
-    setMessage(tmpl.template);
+    setMessage(tmpl.message);
+    setPendingTemplateId(null);
+    initiatingTemplateRef.current = null;
+    setFieldErrors((prev) => {
+      if (!prev.subject && !prev.message) return prev;
+      const next = { ...prev };
+      delete next.subject;
+      delete next.message;
+      return next;
+    });
+    setInvalidSummary(null);
+    setDraftNotice((prev) => (prev.kind === 'too_long' || prev.kind === 'empty' ? { kind: 'idle' } : prev));
+  }, []);
+
+  const handleTemplateClick = (templateId: ContactTemplateId) => {
+    const target = getContactTemplateById(templateId);
+    if (!target) return;
+
+    // Selecting the current unchanged starter is a harmless no-op
+    if (activeTemplateId === templateId) {
+      setPendingTemplateId(null);
+      return;
+    }
+
+    if (isSubjectMessageSafeToReplace(subject, message)) {
+      applyTemplateNow(templateId);
+      return;
+    }
+
+    // Subject or message contains visitor edits — require inline confirmation
+    initiatingTemplateRef.current = templateId;
+    setPendingTemplateId(templateId);
   };
 
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(PERSONAL_INFO.email);
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2400);
-    } catch {
-      setCopiedEmail(false);
+  const handleCancelPendingTemplate = useCallback(() => {
+    const restoreId = initiatingTemplateRef.current ?? pendingTemplateId;
+    setPendingTemplateId(null);
+    initiatingTemplateRef.current = null;
+    if (restoreId) {
+      window.requestAnimationFrame(() => {
+        templateButtonRefs.current[restoreId]?.focus();
+      });
+    }
+  }, [pendingTemplateId]);
+
+  const handleConfirmPendingTemplate = () => {
+    if (!pendingTemplateId) return;
+    const chosenId = pendingTemplateId;
+    applyTemplateNow(chosenId);
+    window.requestAnimationFrame(() => {
+      messageInputRef.current?.focus();
+    });
+  };
+
+  const handleConfirmationKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCancelPendingTemplate();
     }
   };
 
+  const handleCopyEmail = async () => {
+    const seq = ++copyEmailSeqRef.current;
+    if (copyEmailTimerRef.current !== null) {
+      window.clearTimeout(copyEmailTimerRef.current);
+      copyEmailTimerRef.current = null;
+    }
+
+    const result = await copyTextToClipboard(PERSONAL_INFO.email);
+    if (!mountedRef.current || seq !== copyEmailSeqRef.current) return;
+
+    if (result.ok) {
+      setCopyEmailStatus({ state: 'copied' });
+      copyEmailTimerRef.current = window.setTimeout(() => {
+        if (!mountedRef.current || seq !== copyEmailSeqRef.current) return;
+        setCopyEmailStatus({ state: 'idle' });
+      }, 3000);
+      return;
+    }
+
+    setCopyEmailStatus({
+      state: 'error',
+      message:
+        result.reason === 'unavailable'
+          ? 'Automatic copy isn’t available here. Select the email address above and press Ctrl+C or Cmd+C.'
+          : 'Couldn’t copy automatically. Select the email address above and press Ctrl+C or Cmd+C.',
+    });
+  };
+
+  const handleCopyDraft = async () => {
+    const seq = ++copyDraftSeqRef.current;
+    if (copyDraftTimerRef.current !== null) {
+      window.clearTimeout(copyDraftTimerRef.current);
+      copyDraftTimerRef.current = null;
+    }
+
+    const plainText = buildPlainTextDraft({
+      recipient: PERSONAL_INFO.email,
+      name,
+      email,
+      subject,
+      message,
+    });
+
+    if (!plainText) {
+      setManualCopyText(null);
+      setDraftNotice({
+        kind: 'empty',
+        message: 'Add a subject, message, or sender details before copying a draft.',
+      });
+      return;
+    }
+
+    const result = await copyTextToClipboard(plainText);
+    if (!mountedRef.current || seq !== copyDraftSeqRef.current) return;
+
+    if (result.ok) {
+      setManualCopyText(null);
+      setDraftNotice({
+        kind: 'copied',
+        message: 'Draft copied to clipboard.',
+      });
+      copyDraftTimerRef.current = window.setTimeout(() => {
+        if (!mountedRef.current || seq !== copyDraftSeqRef.current) return;
+        setDraftNotice((prev) => (prev.kind === 'copied' ? { kind: 'idle' } : prev));
+      }, 3500);
+      return;
+    }
+
+    setManualCopyText(plainText);
+    setDraftNotice({
+      kind: 'copy_error',
+      message:
+        result.reason === 'unavailable'
+          ? 'Automatic copy isn’t available here. Select the draft below and press Ctrl+C or Cmd+C.'
+          : 'Couldn’t copy automatically. Select the draft below and press Ctrl+C or Cmd+C.',
+    });
+    window.requestAnimationFrame(() => {
+      manualCopyTextareaRef.current?.focus();
+      manualCopyTextareaRef.current?.select();
+    });
+  };
+
   const handleDownloadVCard = () => {
-    const blob = new Blob([vcardPayload], { type: 'text/vcard;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'Yogananth_J.vcf';
-    document.body.appendChild(link);
-    link.click();
-    window.setTimeout(() => {
-      if (link.parentNode) link.parentNode.removeChild(link);
-      URL.revokeObjectURL(url);
-    }, 1500);
-    setSavedVcardNotice(true);
-    window.setTimeout(() => setSavedVcardNotice(false), 2400);
+    try {
+      const blob = new Blob([vcardPayload], { type: 'text/vcard;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Yogananth_J.vcf';
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 1500);
+
+      setVcardNotice('Download started (Yogananth_J.vcf).');
+      if (vcardTimerRef.current !== null) window.clearTimeout(vcardTimerRef.current);
+      vcardTimerRef.current = window.setTimeout(() => {
+        if (mountedRef.current) setVcardNotice('');
+      }, 3500);
+    } catch {
+      setVcardNotice('Could not start .vcf download in this browser.');
+    }
   };
 
   const handleDownloadQrPng = () => {
-    if (!vcardQrDataUrl) return;
-    const link = document.createElement('a');
-    link.href = vcardQrDataUrl;
-    link.download = 'Yogananth_J_Contact_QR.png';
-    document.body.appendChild(link);
-    link.click();
-    window.setTimeout(() => {
-      if (link.parentNode) link.parentNode.removeChild(link);
-    }, 500);
+    if (qrStatus !== 'ready' || !qrDataUrl) return;
+    try {
+      const link = document.createElement('a');
+      link.href = qrDataUrl;
+      link.download = 'Yogananth_J_Contact_QR.png';
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+      }, 500);
+
+      setQrDownloadNotice('Download started (Yogananth_J_Contact_QR.png).');
+      if (qrTimerRef.current !== null) window.clearTimeout(qrTimerRef.current);
+      qrTimerRef.current = window.setTimeout(() => {
+        if (mountedRef.current) setQrDownloadNotice('');
+      }, 3500);
+    } catch {
+      setQrDownloadNotice('Could not start QR image download in this browser.');
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -130,30 +382,29 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
 
     const nextFieldErrors: ContactFieldErrors = {};
     if (!trimmedName) {
-      nextFieldErrors.name = 'Please enter your name.';
+      nextFieldErrors.name = 'Enter your name.';
     }
     if (!trimmedEmail) {
-      nextFieldErrors.email = 'Please enter your email address.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextFieldErrors.email = 'Please enter a valid email address.';
+      nextFieldErrors.email = 'Enter your reply email address.';
+    } else if (!isValidEmailAddress(trimmedEmail)) {
+      nextFieldErrors.email = 'Enter a valid email address, such as name@example.com.';
     }
     if (!trimmedSubject) {
-      nextFieldErrors.subject = 'Please enter a subject.';
+      nextFieldErrors.subject = 'Enter a subject line.';
     }
     if (!trimmedMessage) {
-      nextFieldErrors.message = 'Please enter your message.';
+      nextFieldErrors.message = 'Write a brief message.';
     }
 
-    if (Object.keys(nextFieldErrors).length > 0) {
+    const errorKeys = Object.keys(nextFieldErrors) as Array<keyof ContactFieldErrors>;
+    if (errorKeys.length > 0) {
       setFieldErrors(nextFieldErrors);
-      const errorMessages = Object.values(nextFieldErrors);
-      if (errorMessages.length === 1 && errorMessages[0]) {
-        setFormError(errorMessages[0]);
-      } else if (nextFieldErrors.email && !nextFieldErrors.name && !nextFieldErrors.message) {
-        setFormError('Please enter a valid email address.');
-      } else {
-        setFormError('Please enter your name, email address, and message before sending.');
-      }
+      setInvalidSummary(
+        errorKeys.length === 1
+          ? null
+          : `Please fix the ${errorKeys.length} highlighted fields below.`
+      );
+      setDraftNotice({ kind: 'idle' });
 
       if (nextFieldErrors.name) {
         nameInputRef.current?.focus();
@@ -168,287 +419,454 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
     }
 
     setFieldErrors({});
-    setFormError(null);
+    setInvalidSummary(null);
 
-    // Construct robust mailto link
-    const mailSubject = encodeURIComponent(trimmedSubject || `Portfolio Message from ${trimmedName}`);
-    const mailBody = encodeURIComponent(`${trimmedMessage}\n\n— From: ${trimmedName} (${trimmedEmail})`);
-    
-    // Open user's default email client
-    window.location.href = `mailto:${PERSONAL_INFO.email}?subject=${mailSubject}&body=${mailBody}`;
+    const mailtoResult = buildContactMailto(
+      {
+        recipient: PERSONAL_INFO.email,
+        name: trimmedName,
+        email: trimmedEmail,
+        subject: trimmedSubject,
+        message,
+      },
+      MAX_MAILTO_URI_LENGTH
+    );
 
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 6000);
+    if (!mailtoResult.ok) {
+      const plainText = buildPlainTextDraft({
+        recipient: PERSONAL_INFO.email,
+        name: trimmedName,
+        email: trimmedEmail,
+        subject: trimmedSubject,
+        message,
+      });
+      setManualCopyText(plainText);
+      setDraftNotice({
+        kind: 'too_long',
+        message: `This draft is too long for a reliable email-app link (${mailtoResult.length} encoded characters; this app limits handoff links to ${mailtoResult.maxLength} characters as a precaution). Your full text is preserved — use Copy draft instead.`,
+      });
+      return;
+    }
+
+    setManualCopyText(null);
+
+    // Trigger a single mailto: handoff via a temporary anchor click so browsers
+    // honor the user gesture without mutating page state or history.
+    const handoffLink = document.createElement('a');
+    handoffLink.href = mailtoResult.uri;
+    handoffLink.style.display = 'none';
+    document.body.appendChild(handoffLink);
+    handoffLink.click();
+    window.setTimeout(() => {
+      if (handoffLink.parentNode) handoffLink.parentNode.removeChild(handoffLink);
+    }, 0);
+
+    setDraftNotice({
+      kind: 'handoff',
+      message:
+        'Your email app was asked to open this draft. If your email app didn’t open, copy the draft and paste it into your inbox’s compose window.',
+    });
   };
 
   return (
-    <section className="py-20 sm:py-28 pb-24 sm:pb-28 bg-[#121212] text-[#F5F2EB] border-b-2 border-[#121212] relative paper-grid-dark">
+    <section
+      aria-labelledby="contact-heading"
+      className="contact-dark-surface py-16 sm:py-24 pb-24 sm:pb-24 bg-[#121212] text-[#F5F2EB] border-b-2 border-[#121212] relative paper-grid-dark"
+    >
       <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-white/15 mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-white/15 mb-10 sm:mb-12">
           <div>
-            <div className="text-xs font-mono font-bold tracking-widest text-[#E11D48] uppercase mb-2">
-              05 — Initiation &amp; Inquiries
+            <div className="text-xs font-mono font-bold tracking-widest text-[var(--contact-accent-text)] uppercase mb-2">
+              05 — Contact
             </div>
-            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white">
-              Let's Connect
+            <h2
+              id="contact-heading"
+              className="font-display text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white scroll-mt-24"
+            >
+              Let’s work together
             </h2>
           </div>
-          <p className="max-w-md text-sm text-white/70 font-medium">
-            Open to full-time roles, ambitious software engineering opportunities, and technical collaborations.
+          <p className="max-w-lg text-sm sm:text-base text-white/80 leading-relaxed">
+            I’m open to full-time roles and collaborations in AI applications, prompt engineering and full-stack development.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Column: Direct Contacts & Status */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="p-6 bg-[#1A1A1C] border border-white/10 space-y-4">
-              <h3 className="font-display text-2xl font-black text-white uppercase tracking-tight">
-                Direct Channels
-              </h3>
-              <p className="text-sm text-white/75 leading-relaxed">
-                Whether you want to discuss a software engineering role, evaluate one of my machine learning prototypes, or explore custom automation, feel free to reach out.
-              </p>
-
-              {/* Direct email card */}
-              <div className="p-4 bg-white/5 border border-white/10 flex items-center justify-between gap-3 font-mono text-xs">
-                <div>
-                  <div className="text-[10px] text-white/50 uppercase">Primary Email</div>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] gap-8 xl:gap-12 items-start">
+          {/* Left Column (42%): Direct Contact & Compact Save Contact */}
+          <div className="space-y-6 min-w-0">
+            <div className="border-t-2 border-[var(--contact-accent-border)] pt-6 space-y-6">
+              {/* Primary Email Address & Copy Control */}
+              <div className="space-y-3">
+                <div className="text-xs font-mono font-bold uppercase tracking-wider text-white/70">
+                  Direct email
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                   <a
                     href={`mailto:${PERSONAL_INFO.email}`}
-                    className="text-white hover:text-[#E11D48] font-bold text-sm block mt-0.5"
+                    className="font-mono text-lg sm:text-xl font-bold text-white hover:text-[var(--contact-accent-text)] underline underline-offset-4 decoration-white/30 hover:decoration-[var(--contact-accent-text)] break-all select-text transition-colors"
                   >
                     {PERSONAL_INFO.email}
                   </a>
+                  <button
+                    onClick={handleCopyEmail}
+                    type="button"
+                    className="shrink-0 inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[144px] px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider bg-white/10 hover:bg-white/20 text-white border border-white/25 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {copyEmailStatus.state === 'copied' ? (
+                      <>
+                        <Check className="w-4 h-4 text-[var(--contact-accent-text)]" aria-hidden="true" />
+                        <span>Email copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                        <span>Copy email</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-                <button
-                  onClick={handleCopyEmail}
-                  type="button"
-                  className="px-3 py-1.5 bg-white/10 hover:bg-[#E11D48] text-white border border-white/20 transition-colors flex items-center gap-1.5"
-                  title="Copy email to clipboard"
+
+                {/* Reserved status region to avoid layout jumps */}
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="min-h-[1.25rem] text-xs font-mono leading-snug"
                 >
-                  {copiedEmail ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
-                </button>
+                  {copyEmailStatus.state === 'copied' && (
+                    <span className="text-[var(--contact-accent-text)]">
+                      {PERSONAL_INFO.email} copied to clipboard.
+                    </span>
+                  )}
+                  {copyEmailStatus.state === 'error' && (
+                    <span className="text-rose-200 flex items-start gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{copyEmailStatus.message}</span>
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs font-mono text-white/75">
+                  {PERSONAL_INFO.availability} · {PERSONAL_INFO.location}
+                </p>
               </div>
 
-              {/* Social profiles */}
-              <div className="space-y-2 pt-2">
+              {/* Primary Direct Actions */}
+              <div className="space-y-2.5 pt-2 border-t border-white/10">
+                {onOpenResume && (
+                  <button
+                    onClick={onOpenResume}
+                    type="button"
+                    className="w-full min-h-[48px] flex items-center justify-between gap-3 px-4 py-3 bg-[var(--contact-accent-soft)] hover:bg-white/15 border border-[var(--contact-accent-border)] text-white transition-colors cursor-pointer text-left"
+                  >
+                    <span className="flex items-center gap-3">
+                      <FileText
+                        className="w-4 h-4 shrink-0 text-[var(--contact-accent-text)]"
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono text-sm font-bold">View resume</span>
+                    </span>
+                    <ArrowUpRight
+                      className="w-4 h-4 shrink-0 text-[var(--contact-accent-text)]"
+                      aria-hidden="true"
+                    />
+                  </button>
+                )}
+
                 <a
                   href={PERSONAL_INFO.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white transition-colors"
+                  aria-label="LinkedIn profile (opens in a new tab)"
+                  className="w-full min-h-[48px] flex items-center justify-between gap-3 px-4 py-3 bg-[#1A1A1C] hover:bg-white/10 border border-white/15 text-white transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Linkedin className="w-4 h-4 text-blue-400" />
-                    <span className="font-mono text-xs font-bold">LinkedIn Profile</span>
-                  </div>
-                  <ArrowUpRight className="w-4 h-4 text-white/60" />
+                  <span className="flex items-center gap-3">
+                    <Linkedin className="w-4 h-4 shrink-0 text-white/80" aria-hidden="true" />
+                    <span className="font-mono text-sm font-bold">LinkedIn</span>
+                  </span>
+                  <span className="flex items-center gap-1 text-xs font-mono text-white/65">
+                    <span>New tab</span>
+                    <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </span>
                 </a>
 
                 <a
                   href={PERSONAL_INFO.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white transition-colors"
+                  aria-label="GitHub repositories (opens in a new tab)"
+                  className="w-full min-h-[48px] flex items-center justify-between gap-3 px-4 py-3 bg-[#1A1A1C] hover:bg-white/10 border border-white/15 text-white transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Github className="w-4 h-4 text-emerald-400" />
-                    <span className="font-mono text-xs font-bold">GitHub / Repositories</span>
-                  </div>
-                  <ArrowUpRight className="w-4 h-4 text-white/60" />
+                  <span className="flex items-center gap-3">
+                    <Github className="w-4 h-4 shrink-0 text-white/80" aria-hidden="true" />
+                    <span className="font-mono text-sm font-bold">GitHub</span>
+                  </span>
+                  <span className="flex items-center gap-1 text-xs font-mono text-white/65">
+                    <span>New tab</span>
+                    <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </span>
                 </a>
-
-                {onOpenResume && (
-                  <button
-                    onClick={onOpenResume}
-                    type="button"
-                    className="w-full flex items-center justify-between p-3 bg-[var(--accent)]/15 hover:bg-[var(--accent)]/25 border border-[var(--accent)]/40 text-white transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <FileText className="w-4 h-4 text-amber-400" />
-                      <span className="font-mono text-xs font-bold">Official Engineering Resume / CV</span>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 text-amber-400" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Mobile Address Book QR Code Card */}
-            <div className="p-5 bg-[#1A1A1C] border border-white/10 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
-                  <QrCode className="w-4 h-4 text-[#E11D48]" />
-                  <span>Quick Save to Address Book</span>
-                </div>
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 bg-white/5 border border-white/15 text-white/70">
-                  vCard 3.0
-                </span>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                <div className="p-2 bg-white border-2 border-white/20 shrink-0 shadow-[3px_3px_0px_0px_#E11D48]">
-                  {vcardQrDataUrl ? (
-                    <img
-                      src={vcardQrDataUrl}
-                      alt="QR code to save Yogananth J contact details to your mobile address book"
-                      width={120}
-                      height={120}
-                      className="w-28 h-28 sm:w-[120px] sm:h-[120px] block"
-                    />
-                  ) : (
-                    <div className="w-28 h-28 sm:w-[120px] sm:h-[120px] bg-zinc-200 flex items-center justify-center text-[10px] font-mono text-zinc-700 text-center p-2">
-                      Generating QR...
+              {/* Compact Save Contact Group */}
+              <div className="pt-5 border-t border-white/10 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                      Save contact
                     </div>
-                  )}
-                </div>
-
-                <div className="flex-1 space-y-3 text-center sm:text-left">
-                  <p className="text-xs text-white/75 leading-relaxed">
-                    <Smartphone className="w-3.5 h-3.5 inline-block mr-1 text-[#E11D48] align-text-bottom" />
-                    Scan with your phone camera to add <strong className="text-white">{PERSONAL_INFO.name}</strong> (email, portfolio, GitHub &amp; LinkedIn) straight to your contacts.
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 font-mono text-[11px]">
-                    <button
-                      type="button"
-                      onClick={handleDownloadVCard}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E11D48] hover:bg-[#F20D26] text-white font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                    >
-                      {savedVcardNotice ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Saved .vcf</span>
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Save Contact (.vcf)</span>
-                        </>
-                      )}
-                    </button>
-
-                    {vcardQrDataUrl && (
-                      <button
-                        type="button"
-                        onClick={handleDownloadQrPng}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/15 text-white/85 hover:text-white border border-white/15 font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>QR PNG</span>
-                      </button>
-                    )}
+                    <p className="text-xs text-white/70 mt-0.5">
+                      Public details only — vCard 3.0 file.
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadVCard}
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/25 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <span>Save contact (.vcf)</span>
+                  </button>
                 </div>
-              </div>
-            </div>
 
-            {/* Availability Box */}
-            <div className="p-4 bg-emerald-950/30 border border-emerald-500/40 text-xs font-mono text-emerald-300 space-y-1">
-              <div className="flex items-center gap-2 font-bold text-white uppercase">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                <span>Current Status</span>
+                {vcardNotice && (
+                  <p role="status" aria-live="polite" className="text-xs font-mono text-[var(--contact-accent-text)]">
+                    {vcardNotice}
+                  </p>
+                )}
+
+                <details
+                  className="bg-[#1A1A1C] border border-white/15"
+                  open={qrExpanded}
+                  onToggle={(e) => setQrExpanded(e.currentTarget.open)}
+                >
+                  <summary className="min-h-[44px] px-4 py-3 flex items-center justify-between gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white cursor-pointer select-none list-none hover:bg-white/5 transition-colors">
+                    <span className="flex items-center gap-2">
+                      <QrCode className="w-4 h-4 text-[var(--contact-accent-text)]" aria-hidden="true" />
+                      <span>Show contact QR</span>
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-white/70 transition-transform motion-reduce:transition-none ${
+                        qrExpanded ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </summary>
+
+                  <div className="px-4 pb-4 pt-3 border-t border-white/10 space-y-4">
+                    <p className="text-xs text-white/75 leading-relaxed">
+                      This QR code contains the same public contact details listed above (name, role, email, portfolio URL, LinkedIn, GitHub, and location). You can reach out without scanning.
+                    </p>
+
+                    <div className="flex flex-col sm:flex-row items-start gap-4">
+                      {qrStatus === 'ready' && qrDataUrl ? (
+                        <div className="p-2.5 bg-white border-2 border-white shrink-0">
+                          <img
+                            src={qrDataUrl}
+                            alt={`QR code containing ${PERSONAL_INFO.name}’s public contact details including email, portfolio, LinkedIn, GitHub, and location`}
+                            width={160}
+                            height={160}
+                            className="w-36 h-36 sm:w-40 sm:h-40 block"
+                          />
+                        </div>
+                      ) : qrStatus === 'error' ? (
+                        <div
+                          role="alert"
+                          className="p-3 bg-rose-500/10 border border-rose-400/40 text-xs font-mono text-rose-200 leading-relaxed"
+                        >
+                          QR preview could not be generated in this browser. Use Save contact (.vcf) or the email address above instead.
+                        </div>
+                      ) : (
+                        <div className="w-36 h-36 sm:w-40 sm:h-40 bg-white/10 border border-white/20 flex items-center justify-center text-xs font-mono text-white/75 text-center p-3 shrink-0">
+                          Preparing QR code…
+                        </div>
+                      )}
+
+                      {qrStatus === 'ready' && (
+                        <div className="space-y-2.5">
+                          <button
+                            type="button"
+                            onClick={handleDownloadQrPng}
+                            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/25 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                          >
+                            <Download className="w-4 h-4" aria-hidden="true" />
+                            <span>Download QR</span>
+                          </button>
+                          {qrDownloadNotice && (
+                            <p
+                              role="status"
+                              aria-live="polite"
+                              className="text-xs font-mono text-[var(--contact-accent-text)]"
+                            >
+                              {qrDownloadNotice}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </details>
               </div>
-              <p className="text-white/80">
-                Actively preparing for 2026 roles in AI, Machine Learning, and Full-Stack Engineering.
-              </p>
             </div>
           </div>
 
-          {/* Right Column: Functional Message Composer */}
-          <div className="lg:col-span-7 bg-[#1C1C1E] border-2 border-white/20 p-6 sm:p-8 shadow-[6px_6px_0px_0px_#E11D48]">
-            <div className="mb-6">
-              <h3 className="font-display text-2xl font-black text-white uppercase tracking-tight mb-2">
-                Send a Message
+          {/* Right Column (58%): Draft an Email Composer */}
+          <div className="min-w-0 bg-[#1C1C1E] border-2 border-white/25 p-5 sm:p-8 shadow-[6px_6px_0px_0px_var(--contact-accent-solid)]">
+            <div className="mb-6 space-y-2">
+              <h3 className="font-display text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
+                Draft an email
               </h3>
-              <p className="text-xs font-mono text-white/60">
-                Choose a pre-filled template or write your custom message.
+              <p className="text-sm text-white/80">
+                Review and send the draft in your email app.
               </p>
-              <p className="text-[11px] font-mono text-white/75 mt-1.5">
-                All fields marked <span className="text-[#E11D48] font-bold" aria-hidden="true">*</span> are required.
+              <p className="text-xs font-mono text-white/70">
+                All fields marked{' '}
+                <span className="text-[var(--contact-accent-text)] font-bold" aria-hidden="true">
+                  *
+                </span>{' '}
+                are required.
               </p>
 
-              {/* Template chips */}
-              <div className="flex flex-wrap gap-2 mt-3">
-                {templateIntents.map((tmpl) => (
-                  <button
-                    key={tmpl.label}
-                    onClick={() => handleApplyTemplate(tmpl)}
-                    type="button"
-                    className="px-2.5 py-1 text-xs font-mono bg-white/5 hover:bg-[#E11D48] text-white/80 hover:text-white border border-white/15 transition-all duration-150 active:scale-[0.97] cursor-pointer"
-                  >
-                    + {tmpl.label}
-                  </button>
-                ))}
+              {/* Starter templates */}
+              <div className="pt-2">
+                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-white/65 mb-2">
+                  Optional starter
+                </div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Email draft starters">
+                  {CONTACT_TEMPLATES.map((tmpl) => {
+                    const isActive = activeTemplateId === tmpl.id;
+                    return (
+                      <button
+                        key={tmpl.id}
+                        ref={(el) => {
+                          templateButtonRefs.current[tmpl.id] = el;
+                        }}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => handleTemplateClick(tmpl.id)}
+                        className={`min-h-[44px] px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[var(--contact-accent-soft)] border-[var(--contact-accent-border)] text-[var(--contact-accent-text)]'
+                            : 'bg-[#121212] hover:bg-white/10 border-white/25 text-white/90 hover:text-white'
+                        }`}
+                      >
+                        {tmpl.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {/* Inline replace confirmation protecting visitor edits */}
+              {pendingTemplate && (
+                <div
+                  role="region"
+                  aria-label="Confirm replacing draft"
+                  onKeyDown={handleConfirmationKeyDown}
+                  className="mt-3 p-4 bg-[#121212] border-2 border-[var(--contact-accent-border)] space-y-3"
+                >
+                  <p className="text-xs font-mono text-white leading-relaxed">
+                    Replace your current subject and message with the “{pendingTemplate.label}” starter? Your name and email stay as entered.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleConfirmPendingTemplate}
+                      className="min-h-[44px] px-4 py-2 bg-[var(--contact-accent-solid)] hover:bg-[var(--contact-accent-solid-hover)] text-white text-xs font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Replace draft
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCancelPendingTemplate}
+                      className="min-h-[44px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Keep my draft
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-4 font-mono text-xs">
-              {formError && (
+            <form onSubmit={handleSubmit} noValidate className="space-y-4 font-mono">
+              {invalidSummary && (
                 <div
                   role="alert"
-                  aria-live="assertive"
-                  className="p-3 bg-rose-500/15 border border-rose-500/50 text-rose-300 font-bold text-xs"
+                  className="p-3 bg-rose-500/15 border border-rose-400/50 text-rose-200 font-bold text-xs"
                 >
-                  {formError}
+                  {invalidSummary}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="contact-name" className="block text-white/80 uppercase font-bold mb-1">
-                    Your Name <span className="text-[#E11D48]" aria-hidden="true">*</span>
+                  <label
+                    htmlFor="contact-name"
+                    className="block text-xs text-white/85 uppercase font-bold mb-1.5"
+                  >
+                    Your name{' '}
+                    <span className="text-[var(--contact-accent-text)]" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <input
                     ref={nameInputRef}
                     id="contact-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
                     required
                     aria-invalid={Boolean(fieldErrors.name)}
                     aria-describedby={fieldErrors.name ? 'contact-name-error' : undefined}
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
-                      if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
-                      if (formError) setFormError(null);
+                      clearFieldError('name');
                     }}
-                    placeholder="e.g. Maya Chen"
-                    className={`w-full px-3 py-2.5 bg-[#121212] border text-white focus:outline-[#E11D48] ${
-                      fieldErrors.name ? 'border-rose-500' : 'border-white/20'
+                    placeholder="Maya Chen"
+                    className={`w-full min-h-[44px] px-3 py-2.5 bg-[#121212] border text-base sm:text-sm text-white placeholder:text-white/40 scroll-mt-28 ${
+                      fieldErrors.name ? 'border-rose-400' : 'border-white/25'
                     }`}
                   />
                   {fieldErrors.name && (
-                    <p id="contact-name-error" className="mt-1 text-[11px] text-rose-300">
+                    <p id="contact-name-error" className="mt-1.5 text-xs text-rose-200 leading-snug">
                       {fieldErrors.name}
                     </p>
                   )}
                 </div>
+
                 <div>
-                  <label htmlFor="contact-email" className="block text-white/80 uppercase font-bold mb-1">
-                    Your Email <span className="text-[#E11D48]" aria-hidden="true">*</span>
+                  <label
+                    htmlFor="contact-email"
+                    className="block text-xs text-white/85 uppercase font-bold mb-1.5"
+                  >
+                    Reply email{' '}
+                    <span className="text-[var(--contact-accent-text)]" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <input
                     ref={emailInputRef}
                     id="contact-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
+                    inputMode="email"
                     required
                     aria-invalid={Boolean(fieldErrors.email)}
                     aria-describedby={fieldErrors.email ? 'contact-email-error' : undefined}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
-                      if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                      if (formError) setFormError(null);
+                      clearFieldError('email');
                     }}
-                    placeholder="e.g. maya@company.com"
-                    className={`w-full px-3 py-2.5 bg-[#121212] border text-white focus:outline-[#E11D48] ${
-                      fieldErrors.email ? 'border-rose-500' : 'border-white/20'
+                    placeholder="maya@company.com"
+                    className={`w-full min-h-[44px] px-3 py-2.5 bg-[#121212] border text-base sm:text-sm text-white placeholder:text-white/40 scroll-mt-28 break-all ${
+                      fieldErrors.email ? 'border-rose-400' : 'border-white/25'
                     }`}
                   />
                   {fieldErrors.email && (
-                    <p id="contact-email-error" className="mt-1 text-[11px] text-rose-300">
+                    <p id="contact-email-error" className="mt-1.5 text-xs text-rose-200 leading-snug">
                       {fieldErrors.email}
                     </p>
                   )}
@@ -456,12 +874,19 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
               </div>
 
               <div>
-                <label htmlFor="contact-subject" className="block text-white/80 uppercase font-bold mb-1">
-                  Subject <span className="text-[#E11D48]" aria-hidden="true">*</span>
+                <label
+                  htmlFor="contact-subject"
+                  className="block text-xs text-white/85 uppercase font-bold mb-1.5"
+                >
+                  Subject{' '}
+                  <span className="text-[var(--contact-accent-text)]" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   ref={subjectInputRef}
                   id="contact-subject"
+                  name="subject"
                   type="text"
                   required
                   aria-invalid={Boolean(fieldErrors.subject)}
@@ -469,28 +894,35 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
                   value={subject}
                   onChange={(e) => {
                     setSubject(e.target.value);
-                    if (fieldErrors.subject) setFieldErrors((prev) => ({ ...prev, subject: undefined }));
-                    if (formError) setFormError(null);
+                    clearFieldError('subject');
+                    setDraftNotice((prev) => (prev.kind === 'too_long' ? { kind: 'idle' } : prev));
                   }}
-                  placeholder="Subject of message..."
-                  className={`w-full px-3 py-2.5 bg-[#121212] border text-white focus:outline-[#E11D48] ${
-                    fieldErrors.subject ? 'border-rose-500' : 'border-white/20'
+                  placeholder="Role or topic"
+                  className={`w-full min-h-[44px] px-3 py-2.5 bg-[#121212] border text-base sm:text-sm text-white placeholder:text-white/40 scroll-mt-28 ${
+                    fieldErrors.subject ? 'border-rose-400' : 'border-white/25'
                   }`}
                 />
                 {fieldErrors.subject && (
-                  <p id="contact-subject-error" className="mt-1 text-[11px] text-rose-300">
+                  <p id="contact-subject-error" className="mt-1.5 text-xs text-rose-200 leading-snug">
                     {fieldErrors.subject}
                   </p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="contact-message" className="block text-white/80 uppercase font-bold mb-1">
-                  Message <span className="text-[#E11D48]" aria-hidden="true">*</span>
+                <label
+                  htmlFor="contact-message"
+                  className="block text-xs text-white/85 uppercase font-bold mb-1.5"
+                >
+                  Message{' '}
+                  <span className="text-[var(--contact-accent-text)]" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <textarea
                   ref={messageInputRef}
                   id="contact-message"
+                  name="message"
                   required
                   aria-invalid={Boolean(fieldErrors.message)}
                   aria-describedby={fieldErrors.message ? 'contact-message-error' : undefined}
@@ -498,37 +930,106 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) 
                   value={message}
                   onChange={(e) => {
                     setMessage(e.target.value);
-                    if (fieldErrors.message) setFieldErrors((prev) => ({ ...prev, message: undefined }));
-                    if (formError) setFormError(null);
+                    clearFieldError('message');
+                    setDraftNotice((prev) => (prev.kind === 'too_long' ? { kind: 'idle' } : prev));
                   }}
-                  placeholder="Type your message here..."
-                  className={`w-full p-3 bg-[#121212] border text-white focus:outline-[#E11D48] leading-relaxed ${
-                    fieldErrors.message ? 'border-rose-500' : 'border-white/20'
+                  placeholder="Share details about the role, project, or question."
+                  className={`w-full p-3 bg-[#121212] border text-base sm:text-sm text-white placeholder:text-white/40 leading-relaxed resize-y break-words scroll-mt-28 ${
+                    fieldErrors.message ? 'border-rose-400' : 'border-white/25'
                   }`}
                 />
                 {fieldErrors.message && (
-                  <p id="contact-message-error" className="mt-1 text-[11px] text-rose-300">
+                  <p id="contact-message-error" className="mt-1.5 text-xs text-rose-200 leading-snug">
                     {fieldErrors.message}
                   </p>
                 )}
               </div>
 
-              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="submit"
-                  className="flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white bg-[#E11D48] hover:bg-[#F20D26] transition-all duration-150 active:scale-[0.98] shadow-[2px_2px_0px_0px_#ffffff] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white bg-[var(--contact-accent-solid)] hover:bg-[var(--contact-accent-solid-hover)] transition-[background-color,box-shadow,translate,transform] duration-[95ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[2px_2px_0px_0px_#ffffff] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>Send via Email Client</span>
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                  <span>Open email app</span>
                 </button>
 
-                {submitted && (
-                  <div role="status" aria-live="polite" className="text-emerald-400 font-bold flex items-center gap-1.5 text-xs">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Opening your mail app to send!</span>
-                  </div>
+                <button
+                  type="button"
+                  onClick={handleCopyDraft}
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 text-xs font-bold uppercase tracking-wider text-white bg-white/10 hover:bg-white/20 border border-white/25 transition-colors cursor-pointer"
+                >
+                  <Copy className="w-4 h-4" aria-hidden="true" />
+                  <span>Copy draft</span>
+                </button>
+              </div>
+
+              {/* Reserved polite status area for handoff, copy, empty, or length feedback */}
+              <div
+                role="status"
+                aria-live="polite"
+                className="min-h-[3.25rem] pt-1 text-xs leading-relaxed"
+              >
+                {draftNotice.kind === 'handoff' && (
+                  <p className="text-white/85 border-l-2 border-[var(--contact-accent-border)] pl-3">
+                    {draftNotice.message}
+                  </p>
+                )}
+                {draftNotice.kind === 'copied' && (
+                  <p className="text-[var(--contact-accent-text)] font-bold">
+                    {draftNotice.message}
+                  </p>
+                )}
+                {draftNotice.kind === 'empty' && (
+                  <p className="text-white/80">{draftNotice.message}</p>
+                )}
+                {draftNotice.kind === 'copy_error' && (
+                  <p className="text-rose-200 flex items-start gap-1.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{draftNotice.message}</span>
+                  </p>
+                )}
+                {draftNotice.kind === 'too_long' && (
+                  <p className="text-rose-200 flex items-start gap-1.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{draftNotice.message}</span>
+                  </p>
                 )}
               </div>
+
+              {/* Read-only selectable fallback when clipboard fails or draft exceeds handoff budget */}
+              {manualCopyText !== null && (
+                <div className="p-4 bg-[#121212] border border-white/25 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="contact-manual-copy"
+                      className="text-xs font-bold uppercase tracking-wider text-white"
+                    >
+                      Manual copy draft
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setManualCopyText(null)}
+                      className="min-h-[44px] px-3 py-1 text-xs text-white/80 hover:text-white border border-white/20 hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      Hide copy box
+                    </button>
+                  </div>
+                  <textarea
+                    ref={manualCopyTextareaRef}
+                    id="contact-manual-copy"
+                    readOnly
+                    rows={6}
+                    value={manualCopyText}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="w-full p-3 bg-[#1A1A1C] border border-white/20 text-base sm:text-xs text-white leading-relaxed resize-y break-words"
+                  />
+                </div>
+              )}
+
+              <p className="text-xs text-white/65 pt-1 border-t border-white/10">
+                Drafts stay in this tab only and are never saved or sent by this site.
+              </p>
             </form>
           </div>
         </div>

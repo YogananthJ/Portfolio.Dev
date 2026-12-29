@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ShieldAlert } from 'lucide-react';
 import { ErrorDetails, ErrorActionConfig } from './types';
 import { ErrorActions } from './ErrorActions';
+
+/** True when ErrorPageLayout is already mounted inside an outer <main> landmark. */
+export const MainLandmarkContext = createContext<boolean>(false);
 
 interface ErrorPageLayoutProps {
   details: ErrorDetails;
@@ -30,6 +33,8 @@ export const ErrorPageLayout: React.FC<ErrorPageLayoutProps> = ({
   children,
 }) => {
   const shouldReduceMotion = useReducedMotion();
+  const isInsideMain = useContext(MainLandmarkContext);
+  const ContentWrapper = isInsideMain ? 'div' : 'main';
   const currentTimestamp = details.timestamp || new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
 
   return (
@@ -80,7 +85,7 @@ export const ErrorPageLayout: React.FC<ErrorPageLayoutProps> = ({
       </header>
 
       {/* Main Content Showcase: Large Cinematic Illustration & Side-by-Side Narrative */}
-      <main className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 py-8 sm:py-14 flex items-center">
+      <ContentWrapper className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-12 py-8 sm:py-14 flex items-center">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-center w-full">
           
           {/* Left Column (Desktop) / Lower Column (Mobile): Error Code, Story Title, Narrative & Actions */}
@@ -157,7 +162,7 @@ export const ErrorPageLayout: React.FC<ErrorPageLayoutProps> = ({
           </motion.div>
 
         </div>
-      </main>
+      </ContentWrapper>
 
       {/* Cyberpunk Telemetry Footer */}
       <footer className="relative z-20 border-t border-white/10 bg-[#0B0E17]/85 px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] font-mono text-zinc-500">

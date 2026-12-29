@@ -25,6 +25,8 @@ interface LayoutContextType extends LayoutSettings {
   toggleTheme: () => void;
   soundEnabled: boolean;
   toggleSound: () => void;
+  cardShortcutEnabled: boolean;
+  toggleCardShortcut: () => void;
 }
 
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
@@ -37,6 +39,13 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [splitRatio, setSplitRatio] = useState<number>(50);
   const [activeSimulatorId, setActiveSimulatorId] = useState<string>('pdf-rag');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => soundFX.getStatus());
+  const [cardShortcutEnabled, setCardShortcutEnabled] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('yogananth_card_shortcut');
+      if (saved === 'false') return false;
+    }
+    return true;
+  });
 
   // Appearance (Light, Dark, System) with URL query override and localStorage persistence
   const [appearance, setAppearanceState] = useState<AppearanceMode>(() => {
@@ -90,6 +99,20 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const toggleSound = () => {
     const next = soundFX.toggle();
     setSoundEnabled(next);
+  };
+
+  const toggleCardShortcut = () => {
+    setCardShortcutEnabled((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('yogananth_card_shortcut', String(next));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
   };
 
   const handleSetLayoutMode = (mode: LayoutMode) => {
@@ -189,6 +212,7 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isDark,
         isThemeTransitioning,
         soundEnabled,
+        cardShortcutEnabled,
         setLayoutMode: handleSetLayoutMode,
         setViewMode,
         setDensity,
@@ -200,6 +224,7 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleSidebar,
         toggleTheme,
         toggleSound,
+        toggleCardShortcut,
       }}
     >
       {children}

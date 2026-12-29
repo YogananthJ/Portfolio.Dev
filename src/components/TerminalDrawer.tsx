@@ -18,6 +18,14 @@ import {
   FileText
 } from 'lucide-react';
 import { PERSONAL_INFO, PROJECTS, SKILL_CATEGORIES, TIMELINE, CERTIFICATIONS, EDUCATION, DEDICATED_PROJECT_REPO_COUNT } from '../data/portfolioData';
+import {
+  ISSUER_LINK_CLARIFICATION,
+  formatCredentialCountSummary,
+  getCredentialClassificationLabel,
+  getCredentialEvidenceLabel,
+  getCredentialIssuerLinkAriaLabel,
+  getSafeCredentialIssuerUrl,
+} from '../utils/credentials';
 import { ARCHITECTURE_DATA } from '../data/architectureData';
 import { 
   TERMINAL_THEMES, 
@@ -334,42 +342,55 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
       }
 
       case 'certifications': {
+        const countSummary = formatCredentialCountSummary(CERTIFICATIONS);
         outputNode = (
           <div className="space-y-3 text-xs">
-            <div className="text-amber-400 font-bold uppercase tracking-wider">
-              COURSES &amp; CERTIFICATION ({CERTIFICATIONS.length})
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="text-amber-400 font-bold uppercase tracking-wider">
+                COURSES &amp; CERTIFICATION ({countSummary})
+              </div>
+              <span className="text-[10px] text-white/60">{ISSUER_LINK_CLARIFICATION}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {CERTIFICATIONS.map((cert) => (
-                <div key={cert.id} className="p-2.5 bg-white/5 border border-white/10 space-y-1 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-white/50">
-                      <span className="text-[#E11D48] font-bold">{cert.issuer}</span>
-                      <span className="text-cyan-300 uppercase">
-                        {cert.kind === 'certification' ? 'Certification' : 'Course Completion'}
-                      </span>
+              {CERTIFICATIONS.map((cert) => {
+                const safeUrl = getSafeCredentialIssuerUrl(cert.credentialUrl);
+                return (
+                  <div key={cert.id} className="p-2.5 bg-white/5 border border-white/10 space-y-1.5 flex flex-col justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-white/60">
+                        <span className="text-[#E11D48] font-bold">{cert.issuer}</span>
+                        <span className="text-cyan-300 uppercase">
+                          {getCredentialClassificationLabel(cert.kind)}
+                        </span>
+                      </div>
+                      <div className="font-bold text-white text-xs">{cert.title}</div>
+                      <p className="text-[11px] text-white/75">{cert.description}</p>
+                      {cert.skillsLearned.length > 0 && (
+                        <div className="text-[10px] text-white/55 pt-0.5">
+                          Topics: {cert.skillsLearned.join(' · ')}
+                        </div>
+                      )}
                     </div>
-                    <div className="font-bold text-white text-xs">{cert.title}</div>
-                    <p className="text-[11px] text-white/70">{cert.description}</p>
+                    <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                      <span className="text-white/80">
+                        {getCredentialEvidenceLabel(cert.kind)}
+                      </span>
+                      {safeUrl && (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={getCredentialIssuerLinkAriaLabel(cert)}
+                          className="text-emerald-400 hover:underline font-mono inline-flex items-center gap-1"
+                        >
+                          <span>{cert.credentialUrlLabel || 'Visit issuer'}</span>
+                          <ArrowUpRight className="w-2.5 h-2.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[10px]">
-                    <span className="text-white/50">
-                      {cert.kind === 'certification' ? 'Owner-reported' : 'Certificate of Completion'}
-                    </span>
-                    {cert.credentialUrl && (
-                      <a
-                        href={cert.credentialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-emerald-400 hover:underline font-mono inline-flex items-center gap-1"
-                      >
-                        <span>{cert.credentialUrlLabel || 'Visit issuer'}</span>
-                        <ArrowUpRight className="w-2.5 h-2.5" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         );
@@ -450,16 +471,17 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
       }
 
       case 'timeline': {
+        const datedStages = TIMELINE.filter((t) => t.type !== 'certification');
         outputNode = (
           <div className="space-y-3 text-xs">
             <div className="text-cyan-400 font-bold uppercase tracking-wider">
               DEVELOPER TIMELINE &amp; MILESTONES (HONEST &amp; TRANSPARENT)
             </div>
-            {TIMELINE.map((t) => (
-              <div key={t.period} className="border-l-2 border-cyan-400 pl-3 py-1 space-y-1">
-                <div className="flex items-center justify-between text-white font-bold">
+            {datedStages.map((t) => (
+              <div key={`${t.type}-${t.title}`} className="border-l-2 border-cyan-400 pl-3 py-1 space-y-1">
+                <div className="flex items-center justify-between gap-2 text-white font-bold">
                   <span>{t.title}</span>
-                  <span className="text-cyan-300 font-mono">{t.period}</span>
+                  <span className="text-cyan-300 font-mono shrink-0">{t.period}</span>
                 </div>
                 <div className="text-xs text-white/50">{t.subtitle}</div>
                 <p className="text-white/80">{t.summary}</p>
@@ -468,6 +490,21 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
                 </div>
               </div>
             ))}
+            <div className="border-l-2 border-dashed border-white/30 pl-3 py-1 space-y-1 text-[11px] text-white/75">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-white">Courses &amp; certification (undated)</span>
+                <button
+                  type="button"
+                  onClick={() => runCommand('certifications')}
+                  className="text-amber-300 hover:underline font-mono cursor-pointer"
+                >
+                  Run certifications &rarr;
+                </button>
+              </div>
+              <p className="text-white/65">
+                Anthropic course completions and the owner-reported MongoDB Associate Developer certification are listed separately without public issue dates.
+              </p>
+            </div>
           </div>
         );
         break;
@@ -1660,6 +1697,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           <input
             ref={inputRef}
             type="text"
+            aria-label="Terminal command input"
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -1669,6 +1707,7 @@ export const TerminalDrawer: React.FC<TerminalDrawerProps> = ({
           <button
             onClick={() => handleCommand(inputVal)}
             type="button"
+            aria-label="Execute command"
             className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded cursor-pointer"
             title="Execute Command"
           >

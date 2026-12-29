@@ -1,8 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { X, Github, ArrowUpRight, CheckCircle2, ExternalLink, Info, Cpu, Binary, GitBranch, Layers, ArrowRight, Link2, Check } from 'lucide-react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { X, Github, ArrowUpRight, CheckCircle2, ExternalLink, Info, Cpu, Binary, GitBranch, Layers, ArrowRight, Link2, Check, AlertTriangle, RotateCcw } from 'lucide-react';
 import { ProjectItem } from '../types/portfolio';
-import { ProjectSimulator } from './ProjectSimulator';
 import { ProjectInsightsPanel } from './ProjectInsightsPanel';
+import { ErrorBoundary } from './errors/ErrorBoundary';
+import {
+  SectionRetryKeyContext,
+  createRetryableLazy,
+  isDynamicImportError,
+} from '../utils/lazyWithRetry';
+
+const ProjectSimulator = createRetryableLazy(() =>
+  import('./ProjectSimulator').then((m) => ({ default: m.ProjectSimulator }))
+);
 import { RestaurantCaseStudy } from './RestaurantCaseStudy';
 import { PdfRagCaseStudy } from './PdfRagCaseStudy';
 import { WildfireCaseStudy } from './WildfireCaseStudy';
@@ -22,6 +31,7 @@ interface ProjectModalProps {
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
   const [activeTraceStep, setActiveTraceStep] = useState<number>(0);
   const [copied, setCopied] = useState<boolean>(false);
+  const [simRetryKey, setSimRetryKey] = useState<number>(0);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y(Boolean(project), dialogRef, onClose);
@@ -88,7 +98,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative w-full max-w-4xl bg-[var(--bg-card)] border-2 border-[var(--border-color)] shadow-2xl my-auto overflow-hidden animate-in fade-in zoom-in-95 duration-200 focus:outline-none"
+        className="relative w-full max-w-4xl bg-[var(--bg-card)] border-2 border-[var(--border-color)] shadow-2xl my-auto overflow-hidden motion-overlay-enter focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
@@ -230,7 +240,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                 </h3>
               </div>
               <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse motion-reduce:animate-none"></span>
                 Deterministic State Trace
               </span>
             </div>
@@ -492,7 +502,64 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                 </h3>
               </div>
               <div className="bg-[var(--bg-surface)] border border-[var(--border-color)] p-4">
-                <ProjectSimulator project={project} />
+                <SectionRetryKeyContext.Provider value={simRetryKey}>
+                  <ErrorBoundary
+                    key={`${project.id}-${simRetryKey}`}
+                    fallbackRender={(reset, error) => {
+                      const isModuleFetchFailure = isDynamicImportError(error);
+
+                      const handleRecover = () => {
+                        if (isModuleFetchFailure) {
+                          window.location.reload();
+                          return;
+                        }
+                        reset();
+                        setSimRetryKey((prev) => prev + 1);
+                      };
+
+                      return (
+                        <div
+                          role="alert"
+                          className="py-4 px-3 bg-[var(--bg-card)] border-2 border-[var(--border-color)] font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="p-2 bg-rose-500/10 border border-rose-500/30 text-rose-400 shrink-0">
+                              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-[var(--text-main)] uppercase tracking-wider">
+                                Interactive simulator unavailable
+                              </div>
+                              <p className="text-[var(--text-muted)] mt-1 leading-relaxed">
+                                {isModuleFetchFailure
+                                  ? 'The interactive simulator could not finish loading. The project case study above remains usable. Reload the page to restore the simulator (unsaved contact form text will be cleared).'
+                                  : 'The interactive simulator encountered a display error. The project case study above remains usable.'}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleRecover}
+                            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white border border-[var(--border-color)] font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{isModuleFetchFailure ? 'Reload Page' : 'Retry Simulator'}</span>
+                          </button>
+                        </div>
+                      );
+                    }}
+                  >
+                    <Suspense
+                      fallback={
+                        <div className="py-6 text-center font-mono text-xs text-[var(--text-muted)]">
+                          Loading interactive simulator…
+                        </div>
+                      }
+                    >
+                      <ProjectSimulator project={project} />
+                    </Suspense>
+                  </ErrorBoundary>
+                </SectionRetryKeyContext.Provider>
               </div>
             </div>
           )}

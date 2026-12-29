@@ -2123,17 +2123,29 @@ export const GitHubActivitySection: React.FC<GitHubActivitySectionProps> = ({
 
               {/* Summary Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print-avoid-break">
-                <div className="p-3 border border-zinc-300 bg-zinc-50">
+                <div className="min-w-0 p-3 border border-zinc-300 bg-zinc-50">
                   <div className="text-[10px] font-mono uppercase text-zinc-600">Public repos</div>
-                  <div className="text-2xl font-black text-[#121212] tabular-nums mt-0.5">
+                  <div
+                    className={
+                      reportedPublicRepos !== null
+                        ? 'text-2xl font-black text-[#121212] tabular-nums mt-0.5'
+                        : 'text-base sm:text-lg font-black text-[#121212] break-words mt-1'
+                    }
+                  >
                     {reportedPublicRepos !== null ? reportedPublicRepos : 'Unavailable'}
                   </div>
                   <div className="text-[10px] font-mono text-zinc-600 mt-0.5">Profile count</div>
                 </div>
 
-                <div className="p-3 border border-zinc-300 bg-zinc-50">
+                <div className="min-w-0 p-3 border border-zinc-300 bg-zinc-50">
                   <div className="text-[10px] font-mono uppercase text-zinc-600">Stars</div>
-                  <div className="text-2xl font-black text-[#121212] tabular-nums mt-0.5">
+                  <div
+                    className={
+                      starSummary.value !== null
+                        ? 'text-2xl font-black text-[#121212] tabular-nums mt-0.5'
+                        : 'text-base sm:text-lg font-black text-[#121212] break-words mt-1'
+                    }
+                  >
                     {starSummary.value !== null ? starSummary.value : 'Unavailable'}
                   </div>
                   <div className="text-[10px] font-mono text-zinc-600 mt-0.5 leading-tight">
@@ -2141,9 +2153,9 @@ export const GitHubActivitySection: React.FC<GitHubActivitySectionProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3 border border-zinc-300 bg-zinc-50">
+                <div className="min-w-0 p-3 border border-zinc-300 bg-zinc-50">
                   <div className="text-[10px] font-mono uppercase text-zinc-600">Primary language</div>
-                  <div className="text-lg font-black text-[#121212] mt-1 break-words">
+                  <div className="text-base sm:text-lg font-black text-[#121212] mt-1 break-words">
                     {languageSummary.leadLanguage?.language ?? 'Unavailable'}
                   </div>
                   <div className="text-[10px] font-mono text-zinc-600 mt-0.5">
@@ -2153,11 +2165,17 @@ export const GitHubActivitySection: React.FC<GitHubActivitySectionProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3 border border-zinc-300 bg-zinc-50">
+                <div className="min-w-0 p-3 border border-zinc-300 bg-zinc-50">
                   <div className="text-[10px] font-mono uppercase text-zinc-600">
                     Contributions ({heatMapRange === '26w' ? '6 mo' : '52 wk'})
                   </div>
-                  <div className="text-2xl font-black text-[#121212] tabular-nums mt-0.5">
+                  <div
+                    className={
+                      calendarView && calendarView.totalInRange !== null
+                        ? 'text-2xl font-black text-[#121212] tabular-nums mt-0.5'
+                        : 'text-base sm:text-lg font-black text-[#121212] break-words mt-1'
+                    }
+                  >
                     {calendarView && calendarView.totalInRange !== null
                       ? calendarView.totalInRange.toLocaleString()
                       : 'Unavailable'}

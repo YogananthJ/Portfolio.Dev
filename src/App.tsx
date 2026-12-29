@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { ProjectShowcase } from './components/ProjectShowcase';
 import { LayoutProvider, useLayout } from './context/LayoutContext';
-import { motion, useReducedMotion } from 'framer-motion';
 import { ProjectItem } from './types/portfolio';
 import { PROJECTS } from './data/portfolioData';
 import { ScrollProgressBar } from './components/common/ScrollProgressBar';
@@ -31,6 +31,7 @@ import { ErrorBoundary } from './components/errors/ErrorBoundary';
 import { SectionErrorBoundary } from './components/errors/SectionErrorBoundary';
 import { OfflineBanner } from './components/errors/OfflineBanner';
 import { AppExceptionPage } from './components/errors/pages/AppExceptionPage';
+import { MainLandmarkContext } from './components/errors/ErrorPageLayout';
 
 import {
   createRetryableLazy,
@@ -199,9 +200,9 @@ const GatewayTimeoutPage = lazyWithRetry(() =>
 );
 
 function PortfolioMainContent() {
-  const { layoutMode, setLayoutMode, setActiveSimulatorId, isThemeTransitioning, sidebarOpen } = useLayout();
-  const controlPlacement = useControlPlacement(layoutMode);
+  const { layoutMode, setLayoutMode, setActiveSimulatorId, sidebarOpen } = useLayout();
   const shouldReduceMotion = useReducedMotion();
+  const controlPlacement = useControlPlacement(layoutMode);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [isTerminalOpen, setIsTerminalOpen] = useState<boolean>(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState<boolean>(false);
@@ -289,22 +290,29 @@ function PortfolioMainContent() {
 
   const getHeaderOffset = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 56 : 64);
 
-  const scrollToSectionId = (sectionId: string, behavior: ScrollBehavior = 'smooth') => {
-    if (typeof window === 'undefined') return;
+  const scrollToSectionId = (sectionId: string, behavior: ScrollBehavior = 'smooth'): boolean => {
+    if (typeof window === 'undefined') return false;
+    const cleanId = sectionId.replace(/^#/, '').trim().toLowerCase();
     const domId = toDomSectionId(sectionId);
     const resolvedBehavior: ScrollBehavior =
       shouldReduceMotion || behavior === 'auto'
         ? ('instant' as ScrollBehavior)
         : behavior;
-    if (domId === 'overview') {
+    if (domId === 'overview' && cleanId !== 'education' && cleanId !== 'credentials') {
       window.scrollTo({ top: 0, behavior: resolvedBehavior });
-      return;
+      return true;
     }
-    const el = document.getElementById(domId);
+    const isSubAnchor = cleanId === 'education' || cleanId === 'credentials';
+    const el = isSubAnchor
+      ? document.getElementById(cleanId)
+      : document.getElementById(domId);
     if (el) {
-      const top = Math.max(0, getSectionDocumentTop(el) - getHeaderOffset());
+      const offset = getHeaderOffset() + (isSubAnchor ? 16 : 0);
+      const top = Math.max(0, getSectionDocumentTop(el) - offset);
       window.scrollTo({ top, behavior: resolvedBehavior });
+      return true;
     }
+    return false;
   };
 
   const startProgrammaticScrollAlignment = (
@@ -329,6 +337,9 @@ function PortfolioMainContent() {
       observer?.disconnect();
       window.removeEventListener('wheel', cancelOnUserInput);
       window.removeEventListener('touchstart', cancelOnUserInput);
+      window.removeEventListener('pointerdown', cancelOnUserInput);
+      window.removeEventListener('input', cancelOnUserInput);
+      window.removeEventListener('portfolio-cancel-scroll-align', cancelOnUserInput);
     };
 
     const cancelOnUserInput = () => {
@@ -347,7 +358,11 @@ function PortfolioMainContent() {
 
     window.addEventListener('wheel', cancelOnUserInput, { passive: true, once: true });
     window.addEventListener('touchstart', cancelOnUserInput, { passive: true, once: true });
+    window.addEventListener('pointerdown', cancelOnUserInput, { passive: true, once: true });
+    window.addEventListener('input', cancelOnUserInput, { passive: true, once: true });
+    window.addEventListener('portfolio-cancel-scroll-align', cancelOnUserInput, { once: true });
 
+    const sectionDomId = toDomSectionId(domId);
     const begin = () => {
       if (cancelled) return;
       alignNow();
@@ -362,8 +377,8 @@ function PortfolioMainContent() {
         observer.observe(mainEl);
       }
 
-      if (getSectionOrderIndex(domId) >= 2) {
-        preloadSectionsThrough(domId)
+      if (getSectionOrderIndex(sectionDomId) >= 2) {
+        preloadSectionsThrough(sectionDomId)
           .then(() => {
             window.requestAnimationFrame(alignNow);
           })
@@ -424,23 +439,24 @@ function PortfolioMainContent() {
       setRoute(nextRoute);
       if (nextRoute.page !== 'home') return;
 
-      const { domId, hasExplicitSection } = resolveSectionFromUrl();
+      const { domId, hasExplicitSection, anchorId } = resolveSectionFromUrl();
       const targetOrderIdx = getSectionOrderIndex(domId);
+      const scrollTargetId = anchorId ?? domId;
       setMountedThroughIndex((prev) => Math.max(prev, targetOrderIdx));
       setActiveSection(domId);
       lastSpiedSectionRef.current = domId;
       programmaticScrollRef.current = {
-        targetId: domId,
+        targetId: scrollTargetId,
         until: Date.now() + 2400,
       };
       if (hasExplicitSection) {
         trackSectionNavigation(domId, {
           preserveScroll: true,
           historyMode: 'replace',
-          clearSectionHash: true,
+          clearSectionHash: !anchorId,
         });
       }
-      startProgrammaticScrollAlignment(domId, 'smooth', 16);
+      startProgrammaticScrollAlignment(scrollTargetId, 'smooth', 16);
     };
 
     window.addEventListener('popstate', handleHistoryNavigation);
@@ -503,17 +519,18 @@ function PortfolioMainContent() {
       return;
     }
 
-    const { domId, hasExplicitSection } = resolveSectionFromUrl();
+    const { domId, hasExplicitSection, anchorId } = resolveSectionFromUrl();
 
     if (hasExplicitSection) {
       const targetOrderIdx = getSectionOrderIndex(domId);
+      const scrollTargetId = anchorId ?? domId;
       setMountedThroughIndex((prev) => Math.max(prev, targetOrderIdx));
       lastSpiedSectionRef.current = domId;
       setActiveSection(domId);
       trackSectionNavigation(domId, {
         preserveScroll: true,
         historyMode: 'replace',
-        clearSectionHash: true,
+        clearSectionHash: !anchorId,
       });
 
       if (!hasRestoredInitialUrlRef.current && domId !== 'overview' && !getCurrentUrlParam('project')) {
@@ -522,44 +539,116 @@ function PortfolioMainContent() {
           window.history.scrollRestoration = 'manual';
         }
         programmaticScrollRef.current = {
-          targetId: domId,
+          targetId: scrollTargetId,
           until: Date.now() + 2800,
         };
         let cancelledByUser = false;
-        const cancelInitialAlign = () => {
-          cancelledByUser = true;
-        };
-        window.addEventListener('wheel', cancelInitialAlign, { passive: true, once: true });
-        window.addEventListener('touchstart', cancelInitialAlign, { passive: true, once: true });
+        let mountObserver: MutationObserver | null = null;
+        let resizeObserver: ResizeObserver | null = null;
+        let alignRaf: number | null = null;
+        let settleTimer: number | null = null;
 
         const alignTarget = () => {
-          if (!cancelledByUser) {
-            scrollToSectionId(domId, 'instant' as ScrollBehavior);
+          if (cancelledByUser) return false;
+          const found = scrollToSectionId(scrollTargetId, 'instant' as ScrollBehavior);
+          if (found && mountObserver) {
+            mountObserver.disconnect();
+            mountObserver = null;
+          }
+          return found;
+        };
+
+        const scheduleAlign = () => {
+          if (cancelledByUser || alignRaf !== null) return;
+          alignRaf = window.requestAnimationFrame(() => {
+            alignRaf = null;
+            alignTarget();
+          });
+        };
+
+        const handleWindowLoad = () => scheduleAlign();
+
+        const handleUserKey = (e: KeyboardEvent) => {
+          if (
+            ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', 'Backspace', 'Delete'].includes(e.key) ||
+            (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey)
+          ) {
+            cleanupInitialAlign();
           }
         };
 
+        const cleanupInitialAlign = () => {
+          cancelledByUser = true;
+          mountObserver?.disconnect();
+          mountObserver = null;
+          resizeObserver?.disconnect();
+          resizeObserver = null;
+          if (alignRaf !== null) {
+            window.cancelAnimationFrame(alignRaf);
+            alignRaf = null;
+          }
+          if (settleTimer !== null) {
+            window.clearTimeout(settleTimer);
+            settleTimer = null;
+          }
+          window.removeEventListener('wheel', cleanupInitialAlign);
+          window.removeEventListener('touchstart', cleanupInitialAlign);
+          window.removeEventListener('pointerdown', cleanupInitialAlign);
+          window.removeEventListener('input', cleanupInitialAlign);
+          window.removeEventListener('keydown', handleUserKey);
+          window.removeEventListener('portfolio-cancel-scroll-align', cleanupInitialAlign);
+          window.removeEventListener('load', handleWindowLoad);
+        };
+
+        window.addEventListener('wheel', cleanupInitialAlign, { passive: true, once: true });
+        window.addEventListener('touchstart', cleanupInitialAlign, { passive: true, once: true });
+        window.addEventListener('pointerdown', cleanupInitialAlign, { passive: true, once: true });
+        window.addEventListener('input', cleanupInitialAlign, { passive: true, once: true });
+        window.addEventListener('keydown', handleUserKey, { passive: true });
+        window.addEventListener('portfolio-cancel-scroll-align', cleanupInitialAlign, { once: true });
+
+        const mainEl = document.getElementById('main-content');
+        if (mainEl && 'MutationObserver' in window && !document.getElementById(scrollTargetId)) {
+          mountObserver = new MutationObserver(() => {
+            if (cancelledByUser) return;
+            if (document.getElementById(scrollTargetId)) {
+              scheduleAlign();
+            }
+          });
+          mountObserver.observe(mainEl, { childList: true, subtree: true });
+        }
+        if (mainEl && 'ResizeObserver' in window) {
+          resizeObserver = new ResizeObserver(() => {
+            if (cancelledByUser) return;
+            if (document.getElementById(scrollTargetId)) {
+              scheduleAlign();
+            }
+          });
+          resizeObserver.observe(mainEl);
+        }
+
         preloadSectionsThrough(domId)
           .then(() => {
-            window.requestAnimationFrame(alignTarget);
+            scheduleAlign();
           })
           .catch(() => {});
 
         const timer1 = window.setTimeout(alignTarget, 60);
         const timer2 = window.setTimeout(alignTarget, 260);
         const timer3 = window.setTimeout(alignTarget, 650);
-        const handleWindowLoad = () => alignTarget();
         window.addEventListener('load', handleWindowLoad, { once: true });
         if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(alignTarget).catch(() => {});
+          document.fonts.ready.then(scheduleAlign).catch(() => {});
         }
+        settleTimer = window.setTimeout(() => {
+          resizeObserver?.disconnect();
+          resizeObserver = null;
+        }, 2800);
         return () => {
-          cancelledByUser = true;
           window.clearTimeout(timer1);
           window.clearTimeout(timer2);
           window.clearTimeout(timer3);
-          window.removeEventListener('load', handleWindowLoad);
-          window.removeEventListener('wheel', cancelInitialAlign);
-          window.removeEventListener('touchstart', cancelInitialAlign);
+          cleanupInitialAlign();
         };
       }
       hasRestoredInitialUrlRef.current = true;
@@ -735,9 +824,7 @@ function PortfolioMainContent() {
   }
 
   return (
-    <motion.div
-      animate={isThemeTransitioning && !shouldReduceMotion ? { opacity: [1, 0.88, 1] } : { opacity: 1 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+    <div
       className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-main)] flex flex-col font-sans selection:bg-[var(--accent)] selection:text-white relative w-full max-w-full overflow-x-clip"
     >
       {/* Skip to main content link for keyboard and screen-reader users */}
@@ -814,6 +901,7 @@ function PortfolioMainContent() {
       {/* Main Body: Error Page vs Detail Page vs Dual-Pane Split Workbench vs Standard Editorial Flow */}
       {route.page.startsWith('error-') ? (
         <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-full focus:outline-none">
+          <MainLandmarkContext.Provider value={true}>
           <SectionErrorBoundary sectionName="Diagnostic View">
             <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center font-mono text-xs text-[var(--text-muted)]">Loading diagnostic view...</div>}>
               {route.page === 'error-offline' ? (
@@ -837,6 +925,7 @@ function PortfolioMainContent() {
               )}
             </Suspense>
           </SectionErrorBoundary>
+          </MainLandmarkContext.Provider>
         </main>
       ) : layoutMode === 'split' ? (
         <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-full overflow-x-clip focus:outline-none">
@@ -901,7 +990,7 @@ function PortfolioMainContent() {
               forceMount={mountedThroughIndex >= 4}
               fallbackLabel="Loading milestones and education..."
             >
-              <ExperienceSection />
+              <ExperienceSection onOpenProject={handleOpenProjectModal} />
             </LazySectionSlot>
           </SectionErrorBoundary>
 
@@ -1000,7 +1089,7 @@ function PortfolioMainContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-4 right-4 sm:top-16 sm:bottom-auto sm:left-auto sm:right-4 z-[60] sm:max-w-xs px-3 py-2 bg-[var(--bg-surface)] text-[var(--text-main)] border border-[var(--border-color)] shadow-lg font-mono text-[11px] flex items-center justify-between gap-3"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-[60] sm:max-w-xs px-3 py-2 bg-[var(--bg-surface)] text-[var(--text-main)] border border-[var(--border-color)] shadow-lg font-mono text-[11px] flex items-center justify-between gap-3"
         >
           <span>{friendlyNotice}</span>
           <button
@@ -1042,7 +1131,7 @@ function PortfolioMainContent() {
 
       {/* Global Framer Motion Glassmorphism Theme Transition Overlay */}
       <ThemeTransitionOverlay />
-    </motion.div>
+    </div>
   );
 }
 

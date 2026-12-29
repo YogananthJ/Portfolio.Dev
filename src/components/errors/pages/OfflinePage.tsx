@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Wifi, WifiOff, RefreshCw, Home, CheckCircle2 } from 'lucide-react';
 import { ErrorPageLayout } from '../ErrorPageLayout';
 import { SignalLostOfflineIllustration } from '../illustrations/SignalLostOfflineIllustration';
 import { soundFX } from '../../../utils/soundEffects';
+
+const OFFLINE_PROBE_TIMEOUT_MS = 5000;
 
 interface OfflinePageProps {
   onReturnHome?: () => void;
@@ -13,6 +15,22 @@ export const OfflinePage: React.FC<OfflinePageProps> = ({ onReturnHome, onGoBack
   const [isOnline, setIsOnline] = useState<boolean>(() => typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [isChecking, setIsChecking] = useState<boolean>(false);
   const [probeResult, setProbeResult] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const redirectTimerRef = useRef<number | null>(null);
+  const probeAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+      probeAbortRef.current?.abort();
+      probeAbortRef.current = null;
+    };
+  }, []);
 
   // Real-time network status listeners
   useEffect(() => {
@@ -20,8 +38,12 @@ export const OfflinePage: React.FC<OfflinePageProps> = ({ onReturnHome, onGoBack
       setIsOnline(true);
       setProbeResult('CONNECTION RESTORED. System re-synchronized.');
       soundFX.playSuccess();
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
       // Auto return home after brief confirmation
-      setTimeout(() => {
+      redirectTimerRef.current = window.setTimeout(() => {
+        if (!mountedRef.current) return;
         if (onReturnHome) {
           onReturnHome();
         } else {
@@ -50,19 +72,37 @@ export const OfflinePage: React.FC<OfflinePageProps> = ({ onReturnHome, onGoBack
     setProbeResult('Pinging local gateway and neural endpoints...');
     soundFX.playPulse();
 
+    probeAbortRef.current?.abort();
+    const controller = new AbortController();
+    probeAbortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, OFFLINE_PROBE_TIMEOUT_MS);
+
     try {
-      // Probe network by checking navigator.onLine and probing a lightweight endpoint
+      // Probe origin reachability via HEAD without parsing a response body
       const onlineState = navigator.onLine;
       if (!onlineState) {
         throw new Error('Hardware reports offline');
       }
 
-      const response = await fetch('/api/visitors', { method: 'HEAD', cache: 'no-store' });
+      const response = await fetch('/api/visitors', {
+        method: 'HEAD',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
       if (response.ok || response.status < 500) {
+        if (!mountedRef.current) return;
         setIsOnline(true);
         setProbeResult('CONNECTION VERIFIED! Telemetry stream online.');
         soundFX.playSuccess();
-        setTimeout(() => {
+        if (redirectTimerRef.current !== null) {
+          window.clearTimeout(redirectTimerRef.current);
+        }
+        redirectTimerRef.current = window.setTimeout(() => {
+          if (!mountedRef.current) return;
           if (onReturnHome) {
             onReturnHome();
           } else {
@@ -73,11 +113,22 @@ export const OfflinePage: React.FC<OfflinePageProps> = ({ onReturnHome, onGoBack
         throw new Error('Endpoint unreachable');
       }
     } catch {
+      if (!mountedRef.current) return;
       setIsOnline(false);
-      setProbeResult('PROBE FAILED: No response from gateway. Check Wi-Fi or cellular signal.');
+      setProbeResult(
+        timedOut
+          ? 'PROBE TIMED OUT: No response from gateway. Check your connection and retry.'
+          : 'PROBE FAILED: No response from gateway. Check Wi-Fi or cellular signal.'
+      );
       soundFX.playWarning();
     } finally {
-      setIsChecking(false);
+      window.clearTimeout(timeoutId);
+      if (probeAbortRef.current === controller) {
+        probeAbortRef.current = null;
+      }
+      if (mountedRef.current) {
+        setIsChecking(false);
+      }
     }
   };
 

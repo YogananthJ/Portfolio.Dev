@@ -76,7 +76,7 @@ export const WhyHireCard: React.FC<WhyHireCardProps> = ({
           <div>
             <strong className="text-white font-bold">Transparent Verification Disclosure:</strong>{' '}
             Yogananth J has <strong>no prior commercial industry employment</strong>. All accomplishments presented are academic coursework, 
-            hackathon final placements, self-directed engineering builds, and verified industry credentials.
+            hackathon final placements, self-directed engineering builds, completed Anthropic courses, and an owner-reported MongoDB certification.
           </div>
         </div>
       </div>

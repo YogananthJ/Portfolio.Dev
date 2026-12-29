@@ -147,6 +147,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   }, [searchMatchingProjects, selectedCategory]);
 
   const handleSearchChange = (nextVal: string) => {
+    window.dispatchEvent(new Event('portfolio-cancel-scroll-align'));
     const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
     const willBeDefault = selectedCategory === 'all' && !nextVal.trim();
     if (wasDefault !== willBeDefault) {
@@ -166,6 +167,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   };
 
   const handleCategoryChange = (nextCat: ProjectCategory) => {
+    window.dispatchEvent(new Event('portfolio-cancel-scroll-align'));
     const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
     const willBeDefault = nextCat === 'all' && !searchQuery.trim();
     if (wasDefault !== willBeDefault) {
@@ -175,6 +177,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   };
 
   const handleClearSearch = () => {
+    window.dispatchEvent(new Event('portfolio-cancel-scroll-align'));
     const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
     const willBeDefault = selectedCategory === 'all';
     if (wasDefault !== willBeDefault) {
@@ -188,6 +191,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
   };
 
   const handleResetFilters = () => {
+    window.dispatchEvent(new Event('portfolio-cancel-scroll-align'));
     const wasDefault = selectedCategory === 'all' && !searchQuery.trim();
     if (!wasDefault) {
       captureToolbarAnchor();
@@ -240,7 +244,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
         {/* Section Header matching website theme */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[var(--border-color)] mb-8">
           <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 text-xs font-mono font-semibold uppercase tracking-wider bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/30 mb-3">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 text-xs font-mono font-semibold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] mb-3">
               <Code className="w-3.5 h-3.5" />
               <span>Selected Work</span>
             </div>
@@ -295,7 +299,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
                     title={`${mode.label} view`}
                     className={`min-w-[36px] min-h-[36px] p-2 inline-flex items-center justify-center transition-[background-color,color,transform] duration-150 active:scale-[0.95] cursor-pointer rounded-xs ${
                       active
-                        ? 'bg-[var(--accent)] text-white shadow-xs'
+                        ? 'bg-[var(--accent-solid)] text-white shadow-xs'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
@@ -344,7 +348,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
                   aria-pressed={isSelected}
                   className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 text-xs font-mono font-bold uppercase transition-[background-color,color,border-color,box-shadow,transform] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap shrink-0 rounded-xs border ${
                     isSelected
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-sm ring-2 ring-[var(--accent)]/30'
+                      ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)] shadow-sm ring-2 ring-[var(--accent)]/30'
                       : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card)]'
                   }`}
                 >
@@ -404,7 +408,7 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ onOpenModal })
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-mono font-bold uppercase bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] transition-[background-color,transform] duration-150 active:scale-[0.97] cursor-pointer rounded-xs"
+              className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-mono font-bold uppercase bg-[var(--accent-solid)] text-white hover:bg-[var(--accent-solid-hover)] transition-[background-color,transform] duration-150 active:scale-[0.97] cursor-pointer rounded-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Filters</span>

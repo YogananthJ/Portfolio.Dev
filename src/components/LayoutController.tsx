@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   Volume2,
   VolumeX,
+  Keyboard,
 } from 'lucide-react';
 import { AccentTheme } from '../types/layout';
 import { soundFX } from '../utils/soundEffects';
@@ -57,6 +58,8 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
     setAccentTheme,
     soundEnabled,
     toggleSound,
+    cardShortcutEnabled,
+    toggleCardShortcut,
   } = useLayout();
 
   return (
@@ -68,7 +71,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
             <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--text-muted)]">
               Appearance
             </span>
-            <span className="text-[10px] font-bold uppercase text-[var(--accent)]">
+            <span className="text-[10px] font-bold uppercase text-[var(--accent-text)]">
               {appearance}
             </span>
           </div>
@@ -91,7 +94,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
                   aria-pressed={isSelected}
                   className={`min-h-[34px] py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1 text-[11px] cursor-pointer ${
                     isSelected
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                       : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
                   }`}
                 >
@@ -154,10 +157,10 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
           onClick={toggleSound}
           type="button"
           aria-pressed={soundEnabled}
-          aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+          aria-label={soundEnabled ? 'Sound On — mute sound effects' : 'Muted — enable sound effects'}
           className={`min-h-[34px] px-3 py-1.5 border font-bold uppercase text-[11px] flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer ${
             soundEnabled
-              ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+              ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
               : 'bg-[var(--bg-card)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
           }`}
         >
@@ -170,6 +173,35 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
         </button>
       </div>
 
+      {/* B2. CARD FLIP SHORTCUT (WCAG 2.1.4) */}
+      <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
+        <div>
+          <span className="block text-[10px] uppercase tracking-wider font-bold text-[var(--text-muted)]">
+            Card Flip Shortcut (F)
+          </span>
+          <span className="text-[11px] text-[var(--text-main)]">
+            {cardShortcutEnabled ? 'Press F outside dialogs/inputs' : 'Keyboard shortcut disabled'}
+          </span>
+        </div>
+        <button
+          onClick={() => {
+            soundFX.playClick();
+            toggleCardShortcut();
+          }}
+          type="button"
+          aria-pressed={cardShortcutEnabled}
+          aria-label={cardShortcutEnabled ? 'Shortcut On — disable F key card flip shortcut' : 'Shortcut Off — enable F key card flip shortcut'}
+          className={`min-h-[34px] px-3 py-1.5 border font-bold uppercase text-[11px] flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer shrink-0 ${
+            cardShortcutEnabled
+              ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
+              : 'bg-[var(--bg-card)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--accent)]'
+          }`}
+        >
+          <Keyboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{cardShortcutEnabled ? 'Shortcut On' : 'Shortcut Off'}</span>
+        </button>
+      </div>
+
       {/* C. WORKSPACE (Optional for desktop disclosure; mobile Drawer Group 02 exposes Workspace directly) */}
       {includeWorkspaceControls && (
         <div className="pt-3 border-t border-[var(--border-color)] space-y-2.5">
@@ -178,7 +210,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
               <span className="text-[var(--text-muted)] text-[10px] uppercase tracking-wider font-bold">
                 Workspace
               </span>
-              <span className="text-[10px] font-bold uppercase text-[var(--accent)]">
+              <span className="text-[10px] font-bold uppercase text-[var(--accent-text)]">
                 {layoutMode === 'split' ? 'Split Workbench' : 'Standard'}
               </span>
             </div>
@@ -192,7 +224,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
                 aria-pressed={layoutMode === 'standard'}
                 className={`min-h-[34px] py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 text-[11px] cursor-pointer ${
                   layoutMode === 'standard'
-                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                    ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
                 }`}
               >
@@ -208,7 +240,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
                 aria-pressed={layoutMode === 'split'}
                 className={`min-h-[34px] py-1.5 px-2 text-center border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1.5 text-[11px] cursor-pointer ${
                   layoutMode === 'split'
-                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                    ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
                 }`}
               >
@@ -239,7 +271,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
                     aria-pressed={splitRatio === item.ratio}
                     className={`min-h-[30px] py-1 border text-[11px] font-bold cursor-pointer transition-colors motion-reduce:transition-none ${
                       splitRatio === item.ratio
-                        ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                        ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                         : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-[var(--text-main)] hover:text-[var(--text-main)]'
                     }`}
                   >
@@ -277,7 +309,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
                   aria-pressed={isSelected}
                   className={`min-h-[32px] py-1.5 border font-bold uppercase transition-colors motion-reduce:transition-none flex items-center justify-center gap-1 text-[11px] cursor-pointer ${
                     isSelected
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                       : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--text-main)]'
                   }`}
                 >
@@ -305,7 +337,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
                 aria-pressed={density === d}
                 className={`min-h-[30px] py-1 border text-[11px] font-bold capitalize cursor-pointer transition-colors motion-reduce:transition-none ${
                   density === d
-                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                    ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-[var(--text-main)] hover:text-[var(--text-main)]'
                 }`}
               >
@@ -348,7 +380,7 @@ export const PreferencesPanelContent: React.FC<PreferencesPanelContentProps> = (
             window.dispatchEvent(new CustomEvent('open-error-hub'));
           }}
           type="button"
-          className="w-full min-h-[34px] flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-bold border border-rose-500/40 text-rose-500 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white transition-colors motion-reduce:transition-none cursor-pointer"
+          className="w-full min-h-[34px] flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-bold border border-rose-700/40 dark:border-rose-400/40 text-rose-800 dark:text-rose-200 bg-rose-500/10 hover:bg-rose-700 hover:text-white transition-colors motion-reduce:transition-none cursor-pointer"
         >
           <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>Error System Lab</span>
@@ -393,7 +425,7 @@ export const LayoutController: React.FC = () => {
           title="Toggle Split-Screen Workspace Mode"
           className={`inline-flex text-xs font-mono font-bold uppercase border-2 shadow-md cursor-pointer ${
             layoutMode === 'split'
-              ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+              ? 'bg-[var(--accent-solid)] text-white border-[var(--accent-solid)]'
               : 'bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--bg-surface)] hover:border-[var(--accent)] border-[var(--border-color)]'
           }`}
           icon={
@@ -414,7 +446,7 @@ export const LayoutController: React.FC = () => {
           title="Layout Options"
           className={`inline-flex text-xs font-mono font-bold uppercase border-2 shadow-md cursor-pointer ${
             expanded
-              ? 'bg-[var(--bg-surface)] border-[var(--accent)] ring-1 ring-[var(--accent)] text-[var(--accent)]'
+              ? 'bg-[var(--bg-surface)] border-[var(--accent)] ring-1 ring-[var(--accent)] text-[var(--accent-text)]'
               : 'bg-[var(--bg-surface)] text-[var(--text-main)] hover:border-[var(--accent)] border-[var(--border-color)]'
           }`}
           icon={<Sliders className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" />}
